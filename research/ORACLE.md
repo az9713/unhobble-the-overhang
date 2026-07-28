@@ -76,6 +76,24 @@ Recorded in advance so it can't be rationalized later:
 - If robustness check 3 shows the effect is one or two months, the effect is those months,
   not a turn-of-the-month effect — reported as a caveat even under CONFIRMED.
 
+## Addendum 1 — boundary months (recorded before the first run on real data)
+
+The self-check on synthetic data exposed a defect in the original protocol. SPY's history
+starts mid-January 1993 and ends mid-month at whatever date the data was pulled. In those two
+partial months, "the first 3 trading days" and "the last trading day" would be artifacts of
+where the file happens to begin and end, not real month boundaries — the final row of the
+dataset would be labelled a month-end regardless of the calendar.
+
+**Decision:** drop the first and last calendar month of the series. Costs roughly 40 of about
+8,400 trading days and is neutral with respect to H1 — it removes mislabelled days, it does not
+select for or against the effect.
+
+Related: TOM labels are now assigned once on the full series and sliced afterwards. Labelling a
+slice (in-sample, held-out, or a robustness sub-period) would reintroduce the same artifact at
+each slice's edges.
+
+No result had been observed when this was written; only synthetic self-check data had been run.
+
 ## Known limitations of this design
 
 - Single asset, single market. A result here says nothing about other indices or countries.

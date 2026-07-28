@@ -155,9 +155,16 @@ All remain above 0.05, so KILLED survives — but p = 0.371 overstates how settl
 partial months, then differenced, then dropped the resulting NaN — which deleted 1993-02-01, the
 first trading day of the first surviving month, leaving February 1993 partial. 1993-02-04 was
 being labelled a TOM day when it is that month's fourth trading day. Fixed by differencing
-before trimming. In-sample d moves from +5.7727 to +5.7974 bps (p 0.1137 → 0.1127); held-out is
+before trimming. In-sample d moves from +5.7727 to +5.7975 bps (p 0.1137 → 0.1127); held-out is
 untouched. Economically nil, but Addendum 1 claimed this whole class of defect had been caught
 at the end of the series while it was still live at the start.
+
+The bug had two halves and only one was visible at first. Deleting the false label on 1993-02-04
+fixes the false *positive*; differencing before trimming additionally recovers 1993-02-01 itself,
+which is a genuine TOM day whose return (+0.7112%, computable from the 1993-01-29 close) the old
+ordering discarded. So in-sample n rises from 4262 to 4263 — the recovered day — and n_tom stays
+exactly 812 = 203 × 4. Verified independently by the reviewer, whose own proposed fix addressed
+only the false positive.
 
 **5. `pooling.py` violated Addendum 1 and was correct only by luck.** It sliced to the held-out
 window and *then* labelled, which Addendum 1 explicitly forbids. Harmless here only because

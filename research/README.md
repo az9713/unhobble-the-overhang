@@ -34,9 +34,14 @@ Does it still hold in SPY after 2009?
 The pre-registered rule returns **KILLED**. But the honest interpretation is narrower than
 "the effect is gone":
 
-> Over 2010–2026, SPY daily returns are consistent with no turn-of-month effect, and rule out an
-> effect larger than about **9.6 bps/day** (10.4 on the price-only basis). An effect the size the
-> literature reports (5–10 bps/day) sits *below* what this design could reliably detect.
+> Over 2010–2026, SPY daily returns are consistent with no turn-of-month effect. The data rule
+> out an effect larger than **9.6 bps/day** on the pre-registered total-return basis, or
+> **10.4 bps/day** on the price-only basis comparable to the original literature. An effect the
+> size that literature reports (5–10 bps/day) sits *below* what this design could reliably
+> detect on either basis.
+
+Both numbers appear because the bound, not the null, is the finding here — so which price basis
+produced it is part of the claim rather than a footnote to it.
 
 The smallest effect detectable at 80% power is **10.38 bps/day**. That number is why the harness
 matters: it is the difference between "we disproved it" and "we couldn't have seen it either
@@ -177,4 +182,6 @@ Requires `numpy`, `pandas`, `scipy`.
   effect is not significant (p = 0.170 and 0.114), but they put it closer to the line than
   p = 0.371 suggests, and the bound inherits the same sensitivity.
 - Cached price data is stable within the analysis window to about 2×10⁻⁶ in returns (CSV float
-  rounding). A refetch changes only the live current trading day, which the boundary trim drops.
+  rounding). A refetch changes only the live current trading day — and that day is the one row
+  the boundary trim removes, so the cache is stable *by construction* rather than by luck. The
+  trim was added for labelling correctness and turns out to earn its keep twice.

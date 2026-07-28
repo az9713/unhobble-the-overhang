@@ -79,6 +79,17 @@ Bootstrap p-values versus uniform: KS = 0.068, p = 0.300 — consistent with uni
 Neither test over-rejects. Had they, the reported p-values would have been too small and the
 KILLED verdict correspondingly weaker. They did not, so the verdict stands on its own terms.
 
+## H1a-div — Could dividend timing manufacture or mask the effect?
+
+A price series drops by the dividend on the ex-dividend date. If SPY's ex-dividend dates
+clustered near month boundaries, they would contaminate the TOM window directly.
+
+They do not. All **135** ex-dividend dates in the sample fall between the **15th and 21st** of
+the month — SPY distributes on the third Friday of March, June, September and December — and
+**zero** fall inside a TOM window under any of the three window definitions tested. Returns were
+computed on adjusted close in any case, which already removes the drop. This attack cannot land
+in either direction.
+
 ## H1b — Can pooling correlated markets recover the power? (pre-registered, before running)
 
 **Hypothesis:** stacking several developed-market index ETFs over the same 2010+ window raises

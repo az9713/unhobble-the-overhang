@@ -88,6 +88,20 @@ design was built on a baseline that was never established. That is a genuine fla
 protocol, discovered on running it, and it is written down next to the result rather than
 quietly dropped.
 
+## On the adversarial review
+
+An adversarial reviewer subagent was dispatched with instructions to refute rather than validate,
+and it worked the data-soundness angle — it fetched SPY's raw unadjusted closes and its full
+dividend history, which is the right instinct, since a price series drops by the dividend on the
+ex-dividend date. It never returned a written report.
+
+So the adversarial pass here is **partly self-administered**, which is a genuine weakness and is
+recorded rather than papered over. The attacks were run and are listed in `HYPOTHESES.md` — the
+power analysis (H1a), the calibration test (H1a-cal), the dividend check (H1a-div), the negative
+sign-branch assertion in `run.py check`, and the H1b replication on seven markets that never
+touched the discovery asset. A reviewer with no stake in the result would still be worth more
+than an author checking his own work, and that is the honest status of this line.
+
 ## Reproducing
 
 ```

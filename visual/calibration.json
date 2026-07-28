@@ -20,7 +20,7 @@
     "c2-settings": 0.0
   },
   "positive_control_1px_shift": {
-    "01-overflow": 0.0277431640625,
+    "01-overflow": 0.032,
     "02-zindex": 0.015236328125,
     "03-flex-collapse": 0.02400390625,
     "04-contrast": 0.022564453125,

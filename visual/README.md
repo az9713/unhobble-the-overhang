@@ -73,6 +73,15 @@ across 10 separate browser processes — against the committed references gave `
 is bit-identical run to run here, so the pre-registered floor binds and **τ = 1e-5**, about ten
 pixels of a million.
 
+That first calibration was later found to be **stale**, and the fix is recorded in `ORACLE.md`
+addendum 2 rather than folded in silently. It ran at 13:19:48; page 01 was rewritten at 13:23:01
+when the reachability guard fired, so the committed artifact described a page that no longer
+existed. Re-running against the current pages gives the same `n_max = 0`, the same τ, and the same
+weakest positive control — only page 01's own 1px-shift figure moved, 0.0277 → 0.032. No
+conclusion moves, but the number published was not measured on the pages published, and the
+correction was made after results existed. An adversarial reviewer found it by re-running the
+command. I had re-read that file and seen nothing.
+
 **A clean calibration is exactly what a blind scorer produces.** This is the one I nearly missed.
 `n_max = 0` reads as good news, but a pipeline that rendered every page to the same blank image,
 or scored a file against itself, produces the identical number. `vis.py check` proved the scoring

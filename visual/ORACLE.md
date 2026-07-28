@@ -191,3 +191,47 @@ assertions there were green on broken code.
 The failure it guards against remains listed above as *noise floor reported as success*; what
 was missing was that the mirror-image failure, **signal floor reported as noise**, is the one a
 clean calibration actually invites.
+
+---
+
+## Addendum 2 — the committed calibration was stale
+
+**2026-07-28, written after the repair run and after adversarial review. Post-result, and it
+says so.**
+
+Surfaced by the reviewer re-running `vis.py calibrate` in its own copy and getting a
+`calibration.json` that did not match the committed one. It differed in exactly one field:
+
+| | committed (`12f0613`) | rerun |
+|---|---|---|
+| `positive_control_1px_shift["01-overflow"]` | 0.0277431640625 | 0.032 |
+
+Everything else — `n_max`, `tau`, all twelve `per_page_max` entries, the other eleven
+positive-control figures — was identical.
+
+The cause is an ordering mistake of mine. `calibration.json` was committed at 13:19:48. Page 01's
+`good.html` was rewritten at 13:23:01, in `af8469f`, when the reachability guard showed its
+seeded fault was not a fault. **The committed calibration therefore described a page set that no
+longer existed.** Page 01 as published had never been noise-calibrated, and the 1px-shift figure
+recorded for it was measured on a page that had been deleted. `README.md` said "120 renders — 12
+pages across 10 separate browser processes — against the committed references gave n_max = 0",
+which was not true of the committed page 01.
+
+Re-run against the current pages: `n_max` is still **0.0**, τ is still **1e-5**, and the weakest
+positive control is still **1.493e-3** on `05-modal-center`. So no conclusion moves and no
+threshold moves — the floor was binding in both runs and would bind for any `n_max` below 2.5e-6.
+The corrected artifact is now committed.
+
+Recording it anyway, at length, for two reasons. First, this is the same failure the second
+review pass found in `research/`: an artifact that reads as evidence for the current state while
+having been produced against a different one, with the two never reconciled. There it was two
+documents contradicting each other; here it is a document contradicting the code it describes.
+Second, it was found by someone else re-running the command, not by me re-reading the file — and
+I had re-read that file. Re-reading does not catch this class of error. Re-running does.
+
+The corrected `calibration.json` was regenerated **after** the repair results existed. That
+ordering is worse than the original and there is no way to undo it, so it is stated plainly here
+rather than presented as if the numbers had always been right. What protects the result is that
+τ is pinned by the pre-registered floor, not by the measurement: `max(4 × 0, 1e-5)` returns 1e-5
+whether the run happened before or after, and the mutation test proves the floor is load-bearing
+rather than decorative.

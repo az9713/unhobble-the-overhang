@@ -128,10 +128,21 @@ near-Gaussian and its standard deviation is within 2% of the analytic Welch stan
 
 Consequence: **the four-outcome verdict table had two live cells.** Significance required
 d > 1.645 × SE = 6.87 bps; ATTENUATED additionally required d < half the in-sample effect =
-2.90 bps. Those conditions are disjoint, so ATTENUATED was unreachable for *any* possible data.
-CONFIRMED required d ≥ 118% of the in-sample effect it was supposed to measure decay from.
-INCONCLUSIVE needed two tests that disagree, and they correlate at 0.998. The table looked like a
-careful four-way commitment and functioned as a two-way one.
+2.90 bps. Those conditions are disjoint, so ATTENUATED was empty. CONFIRMED required d ≥ 118% of
+the in-sample effect it was supposed to measure decay from. INCONCLUSIVE needed two tests that
+disagree, and they correlate at 0.998. The table looked like a careful four-way commitment and
+functioned as a two-way one.
+
+*Scope correction, caught on re-reading my own write-up of this finding.* I first stated that
+ATTENUATED was unreachable "for any possible data". That is an overclaim, and it is my error
+rather than the reviewer's. Both thresholds are computed from realized data — the held-out
+standard error and the in-sample effect — so the correct statement is that the cell is empty
+**given those realized values**. What is genuinely checkable in advance is the ratio between
+them: the table only has four live cells when the in-sample effect exceeds 2 × 1.645 = **3.29
+standard errors**, here 13.74 bps. The observed in-sample effect was 5.80 bps, short by a factor
+of 2.37. I could not have known the SE in advance, but I could have asked "how large would the
+in-sample effect need to be for my own table to be coherent?" and did not. (The 1.645 is a normal
+approximation; the exact Welch critical value is 1.6452, so it changes nothing.)
 
 **3. The remedy for fat tails was diagnosed correctly and then not applied.** This document
 identified fat tails as the reason a plain t-test is inadequate, and then chose a bootstrap that

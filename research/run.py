@@ -170,16 +170,27 @@ def robust_tests(df, col="tom3"):
 def reachability(ins, held):
     """Which cells of the pre-registered verdict table could actually have been reached?
 
-    Discovered after the fact by the adversarial review. Significance needs d above
-    1.645 x SE; ATTENUATED additionally needs d below half the in-sample effect. When the
-    first threshold exceeds the second the two conditions are disjoint and that cell is
-    unreachable for any possible data — the table advertised four outcomes and offered two.
+    Significance needs d above 1.645 x SE; ATTENUATED additionally needs d below half the
+    in-sample effect. When the first threshold exceeds the second the conditions are disjoint
+    and ATTENUATED is empty.
+
+    Scope of the claim, which an earlier version of this file overstated: the cell is empty
+    GIVEN the realized held-out SE and the realized in-sample effect. Both are data, so this
+    is not "unreachable for any possible data". The design property that IS checkable in
+    advance is the ratio — the table only has four live cells when the in-sample effect
+    exceeds 2 x 1.645 = 3.29 standard errors. Nobody checked that before committing it.
+
+    The 1.645 is a normal approximation to the Welch critical value; at these sample sizes
+    the exact t value is 1.6452, so the substitution changes nothing here.
     """
     thresh = 1.645 * held["se_bps"]
     att_ceiling = 0.5 * ins["d_bps"]
     return {"significance_threshold_bps": float(thresh),
             "attenuated_ceiling_bps": float(att_ceiling),
             "attenuated_reachable": bool(thresh < att_ceiling),
+            "insample_d_needed_for_coherent_table_bps": float(2 * thresh),
+            "insample_d_observed_bps": float(ins["d_bps"]),
+            "shortfall_factor": float(2 * thresh / ins["d_bps"]),
             "confirmed_needed_pct_of_insample": float(thresh / ins["d_bps"] * 100)}
 
 
@@ -239,9 +250,13 @@ def main():
     print("Verdict-table reachability (audit of my own pre-registration):")
     print(f"  significance needed d > {rch['significance_threshold_bps']:.2f} bps; "
           f"ATTENUATED also needed d < {rch['attenuated_ceiling_bps']:.2f} bps -> "
-          f"{'reachable' if rch['attenuated_reachable'] else 'DISJOINT, unreachable'}")
+          f"{'reachable' if rch['attenuated_reachable'] else 'DISJOINT, empty'}")
+    print(f"  the table only has four live cells if in-sample d > "
+          f"{rch['insample_d_needed_for_coherent_table_bps']:.2f} bps (= 3.29 x held-out SE); "
+          f"observed {rch['insample_d_observed_bps']:.2f}, short by {rch['shortfall_factor']:.2f}x")
     print(f"  CONFIRMED needed d >= {rch['confirmed_needed_pct_of_insample']:.0f}% of the "
-          f"in-sample effect it measured decay from\n")
+          f"in-sample effect it measured decay from")
+    print("  (empty GIVEN the realized SE and in-sample effect — not for any possible data)\n")
 
     rb = robust_tests(held)
     print(f"Outlier-robust secondaries ({rb['n_months']} monthly differences):")

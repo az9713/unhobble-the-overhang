@@ -82,11 +82,16 @@ were defined in advance with numeric thresholds, so `verdict()` is a lookup, not
 There was no decision left to make once the numbers arrived.
 
 That said, a table with no discretion can still be a badly built table, and mine was. Adversarial
-review showed **two of the four cells were unreachable**: significance required a difference above
-6.87 bps while ATTENUATED simultaneously required one below 2.90 bps, which is impossible for any
-data, and INCONCLUSIVE required my two "independent" tests to disagree when they correlate at
-0.998. `run.py` now prints this reachability audit on every run, because a four-way commitment
-that is really a two-way one is worth knowing about *before* the data arrives, not after.
+review showed **two of the four cells were empty**: significance required a difference above
+6.87 bps while ATTENUATED simultaneously required one below 2.90 bps, and INCONCLUSIVE required my
+two "independent" tests to disagree when they correlate at 0.998.
+
+I then overclaimed *that* finding, and caught it re-reading my own write-up: I said ATTENUATED was
+impossible "for any possible data". It isn't. Both thresholds are computed from realized data, so
+the cell is empty given the observed numbers. What was checkable in advance is the ratio between
+them — the table only has four live cells when the in-sample effect exceeds 3.29 standard errors,
+and mine fell short by a factor of 2.37. `run.py` now prints that ratio on every run, because a
+four-way commitment that is really a two-way one is worth discovering *before* the data arrives.
 
 **Every non-trivial function has a check that fails if it breaks.** This is not ceremony. The
 self-check caught a real defect before any data was seen: the last month of the series is

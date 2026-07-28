@@ -144,6 +144,9 @@
     "significance_threshold_bps": 6.869819539026738,
     "attenuated_ceiling_bps": 2.898727914404918,
     "attenuated_reachable": false,
+    "insample_d_needed_for_coherent_table_bps": 13.739639078053475,
+    "insample_d_observed_bps": 5.797455828809836,
+    "shortfall_factor": 2.3699428652437176,
     "confirmed_needed_pct_of_insample": 118.49714326218587
   },
   "robust_tests": {

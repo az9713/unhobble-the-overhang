@@ -49,8 +49,7 @@ flaw, discovered on running rather than anticipated: the "how much has it decaye
 `ORACLE.md` assumed the in-sample period would establish a real effect to decay *from*. It did not.
 
 I originally wrote that CONFIRMED and ATTENUATED "could not have been reached meaningfully".
-Adversarial review showed the true statement is sharper and worse — **ATTENUATED was
-arithmetically unreachable for any possible data**:
+Adversarial review showed the true statement is sharper and worse — **ATTENUATED was empty**:
 
 - significance required d > 1.645 × SE = **6.87 bps**
 - ATTENUATED additionally required d < half the in-sample effect = **2.90 bps**
@@ -59,6 +58,14 @@ Those conditions are disjoint. And CONFIRMED required d ≥ 6.87 bps, which is *
 in-sample effect it was meant to measure decay from. INCONCLUSIVE required the two co-primary
 tests to disagree, and they correlate at 0.998 (see H1a-boot). The table advertised four outcomes
 and offered two: CONFIRMED and KILLED. `run.py` now prints this reachability audit on every run.
+
+**Scope correction (my error, not the reviewer's).** My first write-up of this said ATTENUATED was
+unreachable "for any possible data". It isn't — both thresholds come from realized data, so the
+cell is empty *given* the observed held-out SE and in-sample effect. The part that was genuinely
+checkable in advance is the ratio: the table has four live cells only when the in-sample effect
+exceeds **3.29 standard errors** (13.74 bps here). Observed: 5.80 bps, short by 2.37×. I could not
+have known the SE beforehand, but I could have asked what in-sample effect would make my own
+table coherent, and I did not ask.
 
 None of this changes the KILLED verdict, which depends only on the held-out p-values.
 

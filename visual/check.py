@@ -1,10 +1,15 @@
 """Render page.html and score it against reference.png. Copied into each work dir.
 
-This is the only feedback the repair agent gets. It imports the harness's own
-vis.py -- copied in alongside it -- so the number the agent optimises is
-produced by exactly the same code that scores the final result. A separate
-reimplementation here could drift, and the agent would be steering by a
-different oracle than the one that grades it.
+This is the only feedback the repair agent gets. It imports oracle.py -- copied
+in alongside it -- so the number the agent optimises is produced by exactly the
+same code that scores the final result. A separate reimplementation here could
+drift, and the agent would be steering by a different oracle than the one that
+grades it.
+
+It used to import the whole of vis.py, which was copied in. That leaked the
+experiment's design to its own subject: vis.py contains cmd_seed, including the
+line `out = src  # control: byte-identical, and the agent cannot tell`, a
+faults.json reader, and the paths to good.html. Adversarial review finding 1.
 
     python check.py
 """
@@ -16,7 +21,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-import vis
+import oracle as vis
 
 HERE = Path(__file__).parent
 CAP = vis.ATTEMPT_CAP

@@ -62,6 +62,28 @@ code. It never had to work, so nothing here shows that it does.
 
 **Status: H2 confirmed as stated, but under-tested. The stated mechanism is unevidenced.**
 
+### Amended after adversarial review — the run was not blind
+
+Two findings change what this verdict is a verdict about. Both are in `ORACLE.md` addendum 3 and
+both were reproduced before being accepted.
+
+**The agent was told the fault's category by its own working directory.** Each ran in a directory
+named for its page: `02-zindex`, `04-contrast`, `10-box-sizing`, and the two controls as
+`c1-invoice` and `c2-settings`. `ORACLE.md` had pre-registered that the agent may not see the
+fault name, and that the controls carry no distinguishing marker. Neither held. Each agent was
+also handed `vis.py`, which contains the seeding code and the comment `# control: byte-identical,
+and the agent cannot tell`.
+
+**The "loop never iterated" observation above was not an empirical finding.** `ORACLE.md` grants
+`broken.html` as readable source while stating the hypothesis as repair from "only a rendered
+screenshot". No run under that permission list could have tested the stated mechanism. What is
+written above as a discovery was determined by the pre-registration before any page existed.
+
+What survives: ten genuine single-declaration CSS repairs, no cheating (confirmed independently
+on the source diffs), two correct pages left alone. What does not: any claim that the diagnosis
+was unaided, and the control result as worded. The 10/10 stands as a **capability** demonstration
+on a non-blind test, and nothing more. H2f re-runs it properly.
+
 ---
 
 ## H2b — withhold the source and the score has to do the work
@@ -105,3 +127,57 @@ is often ambiguous, and that is the case worth knowing about.
 a cosmetic edit. I put that at maybe 40%, and I am not confident.
 
 **Status: OPEN. Known weakness in the H2 design, not a finding against its result.**
+
+---
+
+## H2e — a positive control that actually bounds τ
+
+**Pre-registered here, not run.** From adversarial review finding 4.
+
+The addendum-1 control shifts a page by one pixel and gets 1.493e-3 — **1,529 pixels** against a
+τ of **10.24**. It therefore certifies that the pipeline can resolve a change 149× larger than the
+threshold it is trusted to enforce. Any blindness up to ~1,500 pixels passes it, which includes
+the 512-pixel τ inflation that review finding 2 walked straight through. It also perturbs the
+*browser*, via `add_style_tag`, never the file on disk — and the file on disk is the agent's
+entire channel.
+
+> A control that bounds τ must perturb the page **on disk** by an amount close to τ — order 11
+> pixels — and require the score to exceed τ.
+
+**Prediction, made now:** a single-character CSS edit that moves ~10–50 pixels (say a 1px change
+to one border width on one element) will score between 1e-5 and 1e-4, i.e. between 1× and 10× τ.
+If it scores below τ, τ is too coarse to grade the faults it is being asked to grade, and the
+floor of 1e-5 was set too high rather than too low.
+
+**Status: OPEN, not started.**
+
+---
+
+## H2f — re-run the experiment blind, on the fixed harness
+
+**Pre-registered here with its prediction, before running.** From adversarial review findings 1
+and 9.
+
+The H2 run leaked in three ways: directory names carried the fault mechanism, controls carried a
+`c` prefix, and every agent received `vis.py` describing the experiment. All three are fixed —
+directories are opaque SHA-256 prefixes, and only `oracle.py` is shipped, which mentions no fault,
+control, or page. The `faults.json` route (finding 9) remains unexcludable but is now one
+directory-traversal further away and no longer hinted at.
+
+> Re-run all 12 pages on the fixed harness, same faults, same references, same τ, same attempt
+> cap.
+
+**Prediction, made now:** the fault count holds at **9–10 of 10**, and both controls stay
+PRESERVED. I expect the leak mattered less than it looks, because these faults are diagnosable
+from source and the reference image alone, and the divergent fixes on 01, 05 and 07 show at least
+those three agents were not simply reversing a known edit.
+
+**If the count drops below 8, the leak was load-bearing** and the published H2 result should be
+read as measuring the hint, not the capability. That is the outcome that would hurt, which is why
+the number is written down before the run.
+
+Note that H2f does **not** rescue the mechanism problem — it is still a source-visible test, so it
+still cannot test the hypothesis as `ORACLE.md` words it. H2b is the one that does that. H2f only
+establishes whether the 10/10 was earned.
+
+**Status: OPEN, not started.**

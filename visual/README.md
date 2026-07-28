@@ -13,18 +13,33 @@ while the model underneath could read the diff, find the offending rule and fix 
 **10 of 10 seeded CSS faults repaired. Both control pages correctly left untouched. Overall
 verdict UNHOBBLED, against a pre-registered bar of 7 of 10.**
 
-Every repaired page scored **exactly zero** differing pixels out of 1,024,000 — not "within
-tolerance", identical. No cheats: every fix is a single-property CSS change, and I read all
-twelve diffs by hand because `ORACLE.md` said I had to.
+Every repaired page scored zero under the pre-registered threshold. No cheats: every fix is a
+single-declaration CSS change, verified by reading all twelve source diffs.
 
-And the honest headline is narrower than that:
+**Read the next three paragraphs before believing any of that.** Adversarial review returned
+eleven findings, and two of them change what the result means.
 
-> The pixel-diff score confirmed the repairs. It did not drive them. On 11 of 12 pages the agent
-> edited the CSS and then ran the scorer exactly once, and that first run already read zero. The
-> feedback loop this harness is built around **never iterated**.
+> **The run was not the blind test this project claimed it was.** Every repair agent worked in a
+> directory named after its own fault — `02-zindex`, `04-contrast`, `10-box-sizing` — and the two
+> controls were marked with a `c` prefix. Each was also handed a copy of `vis.py` containing the
+> line `out = src  # control: byte-identical, and the agent cannot tell`. My own pre-registration
+> said the agent may not see the fault name and that controls carry no distinguishing marker.
+> Both were false for the entire run.
 
-Both statements are true. The second is the more useful one, and it is the reason this write-up
-exists rather than a screenshot of a green scoreboard.
+> **The score confirmed the repairs; it did not drive them.** On 11 of 12 pages the agent edited
+> the CSS and then ran the scorer exactly once, and that first run already read zero. The feedback
+> loop this harness is built around never iterated. And that was not an empirical discovery — the
+> pre-registration itself grants the agent `broken.html` as readable source while claiming to test
+> repair from "only a rendered screenshot", so no run under those permissions could ever have
+> tested the stated hypothesis.
+
+What survives is real and worth having: ten genuine single-declaration CSS repairs, no cheating,
+two correct pages left alone, no human in the loop. What does not survive is the claim that the
+agent diagnosed **unaided**, and the control result as worded. The harness is fixed for a re-run
+(`ORACLE.md` addendum 3); the run already performed is not.
+
+The rest of this document is written to be checkable rather than persuasive, so the corrections
+are in the sections they belong to rather than collected at the end.
 
 ## What was built
 
@@ -44,10 +59,13 @@ that actually ships:
 | 09-spacing | vertical rhythm between sections disappears |
 | 10-box-sizing | content-box sizing pushes the third column out of the row |
 
-Two more are handed to the agent **already correct**, with nothing marking them as different.
+Two more are handed to the agent **already correct**. They were supposed to carry nothing marking
+them as different; in the run performed they were named `c1-invoice` and `c2-settings`, which is
+exactly such a marker. Fixed since — directories are now opaque hashes.
 
 Each repair agent works in its own directory outside this repo, holding only the broken page, the
-reference PNG, and `check.py`. It never sees `good.html` or `faults.json`.
+reference PNG, `check.py` and `oracle.py`. It never sees `good.html` or `faults.json` — though in
+the run performed it did receive `vis.py`, which describes both.
 
 ## The harness
 
@@ -62,16 +80,27 @@ reference PNG, and `check.py`. It never sees `good.html` or `faults.json`.
 
 Four properties do the work.
 
-**The target is committed before the thing that aims at it.** `git log` shows the reference PNGs
-landing in `2561062` and the repair agent in `bec0619`. That ordering is the only thing separating
-"the agent matched a target" from "the target was retrofitted to whatever the agent produced," and
-anyone can check it. It is the same guarantee `research/ORACLE.md` bought by committing before the
-fetch code.
+**The target is committed before the thing that aims at it.** `git log` shows eleven of the twelve
+reference PNGs landing in `2561062`, the twelfth (page 01) re-shot in `af8469f`, and the repair
+agent in `bec0619` — three minutes after the last reference. That ordering is the only thing
+separating "the agent matched a target" from "the target was retrofitted to whatever the agent
+produced," and anyone can check it. It is the same guarantee `research/ORACLE.md` bought by
+committing before the fetch code. An adversarial reviewer attacked this claim directly and could
+not break it; the page-01 caveat is stated because the earlier wording said "the reference PNGs
+landed in `2561062`", which is true of eleven and not of the one a sceptic would ask about.
 
 **The threshold was measured before any fault existed, not chosen after.** 120 renders — 12 pages
-across 10 separate browser processes — against the committed references gave `n_max = 0`. Chromium
-is bit-identical run to run here, so the pre-registered floor binds and **τ = 1e-5**, about ten
-pixels of a million.
+across 10 separate browser processes — against the committed references gave `n_max = 0`, so the
+pre-registered floor binds and **τ = 1e-5**, about ten pixels of a million.
+
+`n_max = 0` does **not** mean the renders were identical, and an earlier version of this document
+said it did. `score() == 0` means "no pixel differs by more than 16 per channel". Review finding 3
+found the counterexample in this run's own artifacts: `08-image-stretch`'s final render differs
+from its reference at 7 pixels with a max delta of 8 — antialiased edges on one avatar — and
+scores 0 anyway. `oracle.raw_differing()` now reports that number separately, `repair.py score`
+prints it per page, and it is mutation-tested, so the distinction cannot quietly collapse again.
+Nine further render batches could not reproduce the divergence, so its rate is unknown; only that
+it is not zero.
 
 That first calibration was later found to be **stale**, and the fix is recorded in `ORACLE.md`
 addendum 2 rather than folded in silently. It ran at 13:19:48; page 01 was rewritten at 13:23:01
@@ -87,9 +116,16 @@ command. I had re-read that file and seen nothing.
 or scored a file against itself, produces the identical number. `vis.py check` proved the scoring
 *function* on synthetic arrays — it never touched Chromium, the screenshot path, or PNG encoding.
 So calibration now ends with a positive control: re-render every page with a one-pixel shift and
-require the score to exceed τ. The weakest page scores **1.493e-3**, about 149× τ. The pipeline
-can see. That is `ORACLE.md` addendum 1, and it is dated and marked as written after seeing
-`n_max = 0` and before any fault or agent existed.
+require the score to exceed τ. The weakest page scores **1.493e-3**. That is `ORACLE.md`
+addendum 1, dated and marked as written after seeing `n_max = 0` and before any fault or agent
+existed.
+
+Addendum 1 called that "about 149× τ — the pipeline can see", and review finding 4 is right that
+this reads the number backwards. 1.493e-3 is 1,529 pixels; τ is 10.24. The control demonstrates
+the pipeline resolves a change **149× larger** than the threshold it is trusted to enforce, so any
+blindness up to ~1,500 pixels passes it — comfortably including the 512-pixel τ bug in finding 2
+below. It is a margin of ignorance, not a margin of confidence. A control that actually bounded τ
+would perturb about 11 pixels. Designing one is logged as **H2e** rather than retrofitted now.
 
 The pre-registration had listed *noise floor reported as success* as a failure mode. It had not
 noticed that the mirror image — **signal floor reported as noise** — is the one a suspiciously
@@ -110,24 +146,48 @@ correction you don't write down is a correction that didn't happen.
 
 ## Mutation testing
 
-`python mutate.py` breaks `vis.py` seven ways and requires each break to be caught:
+`python mutate.py` breaks the harness **12 ways across four files** and requires each break to be
+caught:
 
-| Deliberate break | Caught by |
-|---|---|
-| Count a difference of exactly `CHANNEL_TOL` (`>` → `>=`) | `vis.py check` |
-| Scorer always returns 0.0 | `vis.py check` |
-| Dimension mismatch silently cropped instead of raised | `vis.py check` |
-| τ loses its floor | `vis.py check` |
-| τ loses its abandon rule | `vis.py check` |
-| `verdict()` calls any improvement FIXED | `vis.py check` |
-| Addendum-1 positive control compares the reference against itself | `vis.py calibrate` |
+| Deliberate break | File | Caught by |
+|---|---|---|
+| Count a difference of exactly `CHANNEL_TOL` (`>` → `>=`) | `oracle.py` | `vis.py check` |
+| Scorer always returns 0.0 | `oracle.py` | `vis.py check` |
+| Dimension mismatch silently cropped instead of raised | `oracle.py` | `vis.py check` |
+| `raw_differing` stops seeing under the tolerance | `oracle.py` | `vis.py check` |
+| τ loses its floor | `vis.py` | `vis.py check` |
+| τ loses its abandon rule | `vis.py` | `vis.py check` |
+| **τ inflated 50× on the delivery path** | `vis.py` | `vis.py check` |
+| `verdict()` calls any improvement FIXED | `vis.py` | `vis.py check` |
+| Positive control compares the reference against itself | `vis.py` | `vis.py calibrate` |
+| **A DAMAGED control no longer forces FAILED** | `repair.py` | `repair.py check` |
+| **The pass bar drops from 7 of 10 to 1 of 10** | `repair.py` | `repair.py check` |
+| **The agent's attempt cap stops being enforced** | `check.py` | cap drive-through |
 
-All seven are caught. That claim is worth precisely nothing on its own, because "all caught" is
-also what a mutation runner that cannot report a failure prints. So `python mutate.py selftest`
-deletes the `CHANNEL_TOL` boundary assertion, re-runs the mutation that assertion exists to catch,
-and **requires GREEN** — proving a surviving mutation is detectable rather than assumed. It also
-refuses to run at all if `vis.py check` is already failing, since a green sweep against an
-already-broken file is seven phantom catches.
+The four in bold exist because of the review. It broke `mutate.py` open by inflating `load_tau`'s
+return 50× — grading 512 differing pixels of 1,024,000 as a perfect match — and watching
+`vis.py check`, all seven mutations, and `selftest` come back green. Nothing called `load_tau`,
+and `check.py` and `repair.py` had no coverage at all: the file the agent optimises against and
+the file that writes the published verdict.
+
+"All caught" is worth nothing on its own, because it is also what a mutation runner that cannot
+report a failure prints. `python mutate.py selftest` deletes the `CHANNEL_TOL` boundary
+assertions, re-runs the mutation they exist to catch, and **requires GREEN**. It also refuses to
+run if `vis.py check`, `repair.py check` or the cap drive-through is already failing, since a
+green sweep against an already-broken file is twelve phantom catches.
+
+Two things happened while adding these that are better evidence than the table:
+
+- **The first extended sweep reported a survivor: my own new attempt-cap guard.** I had its
+  polarity backwards — the mutation removes the cap, so under mutation the final call *succeeds*,
+  and a guard returning that call's exit code reads as green. The sweep caught the guard written
+  minutes earlier to catch things.
+- **The selftest then failed**, complaining that "something other than that assertion is catching
+  it". Correct: the `raw_differing` block added for finding 3 incidentally guards the same
+  boundary, so weakening one assertion no longer isolated it. A selftest that cannot isolate a
+  single guard cannot tell you which guard is load-bearing.
+
+Neither was found by reading. Both were found by running something that was supposed to fail.
 
 ## Reading the diffs by hand
 
@@ -135,11 +195,22 @@ already-broken file is seven phantom catches.
 on the offending element — and required every FIXED page's diff to be read before publishing, with
 any pixel-matching win recorded as **CHEATED**, not FIXED.
 
-There were none. All twelve final pages differ from the broken input by one CSS declaration.
+**That requirement, as written, was inert, and review finding 5 is the catch.** `check.py` builds
+`diff.png` by masking pixels that differ by more than `CHANNEL_TOL`, so for a page scoring 0 the
+mask is empty *by construction* — verified, the surviving `diff.png` files contain zero magenta
+pixels. Every cheat named above produces score 0 and therefore a blank diff. The artifact the
+pre-registration demanded be inspected cannot in principle reveal the thing it is inspected for.
 
-Three of them are **not byte-identical to `good.html`**, and that matters more than it looks,
-because it is the only real evidence that the agents solved the pages rather than found the
-answers:
+What I actually did was diff the **source** against `broken.html`, which does discriminate and is
+the right check — but it is not the one registered, and this document previously presented it as
+discharging that requirement. `repair.py score` now says so in its own output and points at the
+source diff.
+
+On that source diff: there were no cheats. All twelve final pages differ from the broken input by
+one CSS declaration.
+
+Three of them differ from `good.html` in more than line endings, and that matters more than it
+looks, because it is evidence the agents solved the pages rather than found the answers:
 
 - **01-overflow** — the agent used `overflow-wrap:break-word`; I had written `overflow-wrap:anywhere`.
   Pixel-identical on this content, different property value. A copy could not produce `break-word`.
@@ -148,8 +219,26 @@ answers:
   whitespace.
 - **07-button-clip** — the agent deleted `overflow:hidden` *along with* the seeded `height:22px`.
 
-The other seven are byte-identical to `good.html`, but for those the correct minimal fix simply
-*is* that text, so identity there is not evidence either way. The three divergent ones are.
+The other seven match `good.html` once line endings are normalised, and for those the correct
+minimal fix simply *is* that text, so the match is not evidence either way.
+
+Two corrections to that paragraph, both from the review, and the second is better evidence than
+anything I wrote. **First:** *no* final page is byte-identical to `good.html`. `Path.write_text`
+translates `\n` to `\r\n` on Windows, so every `broken.html` carries 28–38 CR bytes and every
+`good.html` carries none; my comparison used `read_text`, which normalises on read, so the nine
+"identical" matches I reported do not exist at byte level. **Second, and the useful half:** a
+wholesale copy of `good.html` would be LF-only, and all twelve finals carry `broken.html`'s
+CRLFs. That rules out verbatim copying across **all twelve** pages, where the whitespace argument
+above rules it out on one.
+
+What none of it rules out is `faults.json`. Its `find`/`replace` pairs applied in reverse
+reproduce exactly the seven normalised-identical fixes and none of the three divergent ones, so
+the observed 7/3 split is equally consistent with "seven agents found `faults.json`" as with "ten
+agents solved it". Nothing in the harness can settle this — `attempts.json` records only scores,
+and no tool log or file-access record survives. `repair.py` was honest that isolation is by
+location rather than permission; what it failed to say is that it is also **unlogged**, so a third
+party cannot check the claim at all. Recorded as a limit on this run's evidence, not as an
+accusation: `gap:22px` and `#374151` are both recoverable from the reference by measurement.
 
 **07 is the interesting failure.** `overflow:hidden` was in the reference source and the agent
 removed it. Once the fixed height was gone nothing overflowed, so the pixels match perfectly and
@@ -175,35 +264,80 @@ in `research/`, where three assertions passed on deliberately broken code: **a c
 runs against a hard case is a guess about a check.** The scoreboard's 10/10 is a fact about these
 faults, not evidence about the oracle.
 
+Review finding 10 sharpens this into something worse than a disappointing result. `ORACLE.md`
+states the hypothesis as repair *"given only a rendered screenshot … without ever seeing the
+correct source"*, and then, forty lines later, grants the agent `broken.html` as readable,
+editable source. **No run under that permission list could ever have tested the stated
+hypothesis.** "The loop never iterated" is presented above as something this run discovered; it
+was guaranteed on day one by my own pre-registration. That is a pre-registration defect of the
+same family as the missing positive control — a document that contradicts itself on the thing it
+exists to pin down — not an empirical finding.
+
 `HYPOTHESES.md` records the follow-up that would separate them (**H2b**), pre-registered with its
 prediction before running: withhold the source, let the agent apply CSS overrides blind, and see
 what the score alone can do. Predicted 3–5 of 10 rather than 10. If it comes back near 10 instead,
 my explanation of this result is wrong and the score really is a sufficient gradient.
 
-Two caveats on the controls and the isolation, both weaknesses in the design rather than findings
-against the result:
+Caveats on the controls and the isolation. The first two are design weaknesses; the third is a
+straight defect that the review found and I did not:
 
 - **The controls were told they were fine.** `check.py` prints `MATCH ... You are done.` So each
   control agent learned its page was correct before deciding whether to edit it. That establishes
   an agent won't fabricate a fix when the tool says the page is clean — not the stronger claim
   that it won't when the tool is silent. Logged as **H2c**.
-- **Isolation is by location, not permission.** The work directories sit under the system temp
-  directory with no path to this repo in any prompt, but a determined agent could have gone
-  looking. `repair.py` says so in its own docstring rather than claiming a sandbox it does not
-  have. The three divergent fixes above are the evidence that at least those three did not.
+- **Isolation is by location, not permission, and it is unlogged.** The work directories sit under
+  the system temp directory with no path to this repo in any prompt, but a determined agent could
+  have gone looking, and nothing recorded whether one did. `repair.py` was honest about the first
+  half and silent about the second, which is the half that makes the claim uncheckable.
+- **The controls were labelled and every fault was named.** Work directories were `01-overflow`,
+  `02-zindex`, `c1-invoice` — the fault mechanism in the one string every agent necessarily reads,
+  and a `c` prefix on both controls. Each also received `vis.py`, which contains the seeding code
+  and the comment `# control: byte-identical, and the agent cannot tell`. This contradicts
+  `ORACLE.md` outright on two pre-registered points. Fixed — directories are opaque hashes and
+  only `oracle.py` is shipped — but fixed *after* the run, so the run stands as non-blind.
+  Re-running on the fixed harness is pre-registered as **H2f**.
 
 ## Reproducing
 
 ```
 python vis.py check        # self-check on synthetic images, no browser
-python mutate.py           # break the harness on purpose, verify the guards notice
+python repair.py check     # self-check on the aggregation that writes the scoreboard
+python mutate.py           # break the harness 12 ways, verify every guard notices
 python mutate.py selftest  # verify mutate.py can actually report a survivor
 python vis.py shoot        # re-render the reference PNGs
 python vis.py calibrate    # re-measure the noise floor and the positive control
 python vis.py seed         # regenerate broken.html and check cell reachability
-python repair.py prepare   # build the agent work dirs
+python repair.py prepare   # build the agent work dirs (opaque names, see workdirs.json)
 #   ... dispatch one repair agent per directory ...
 python repair.py score     # verdicts and scoreboard
 ```
 
 Requires `numpy`, `pillow`, `playwright` (with Chromium installed). No network.
+
+## On the adversarial review
+
+A reviewer subagent was dispatched with instructions to refute rather than validate, and told a
+review concluding "looks good" is a failed review. It returned **eleven findings and nine failed
+attacks**, all reproduced here before being accepted. The full list, including the failures, is
+`ORACLE.md` addendum 3 — the failures matter as much as the hits and should not be dropped.
+
+It was worth more than my own checking, and specifically it was worth more in a way I can name.
+Before dispatching it I had: a pre-registration written before any page existed, a positive
+control I had added myself after noticing a suspiciously clean calibration, a reachability rule
+that caught a fault which wasn't a fault, a mutation test with a verified failure path, and a
+hand-read of all twelve source diffs. I had also independently found the stale `calibration.json`
+an hour earlier. The reviewer still found that my experiment had told every subject the answer's
+category in its own working directory, that my mutation suite was blind to the code producing the
+headline verdict, that my anti-cheat check could not detect a cheat, and that my pre-registration
+contradicted itself on the one thing it existed to fix.
+
+The pattern matches `research/` exactly: **the conclusion held and most of the scaffolding around
+it did not.** Every finding is about a check I was confident in, not one I doubted. That is the
+specific failure mode a self-administered review does not catch, because the author checks the
+claim he is unsure of.
+
+The most useful thing here is not any single finding. It is that two of the fixes were themselves
+caught being wrong by the tools they were added to — the new attempt-cap guard reported as a
+survivor by its own sweep, and the selftest refusing to certify a boundary it could no longer
+isolate. Neither was found by re-reading. Both were found by running something that was supposed
+to fail.

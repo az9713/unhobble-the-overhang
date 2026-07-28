@@ -235,3 +235,205 @@ rather than presented as if the numbers had always been right. What protects the
 τ is pinned by the pre-registered floor, not by the measurement: `max(4 × 0, 1e-5)` returns 1e-5
 whether the run happened before or after, and the mutation test proves the floor is load-bearing
 rather than decorative.
+
+---
+
+## Addendum 3 — adversarial review
+
+**2026-07-28, post-result.** A reviewer subagent was dispatched with instructions to refute rather
+than validate, and told that a review concluding "looks good" is a failed review. It returned
+**eleven findings and nine failed attacks**. Every finding below was independently reproduced here
+before being accepted; the failed attacks are kept because they are as informative as the hits.
+
+Findings 6 is the one I had already found independently, an hour earlier, by diffing the
+reviewer's own working copy — see addendum 2. The reviewer reached it by a second route.
+
+### Findings that landed
+
+**1. The work directories named the fault, and marked the controls. (substantive, worst)**
+`repair.py` created one directory per page named by page id: `02-zindex`, `04-contrast`,
+`10-box-sizing`, `c1-invoice`. Every fault id names the CSS mechanism at fault, in the one string
+every agent necessarily reads — its own working directory. And the two controls carry a `c`
+prefix instead of a number.
+
+This directly contradicts two pre-registered claims of mine: that the agent *"may not see … the
+fault name"*, and that controls are *"presented identically to the broken ones, with no marker
+distinguishing them."* Both were false for the entire run.
+
+Worse, `prepare` copied the whole of `vis.py` into each work dir, which contains `cmd_seed` —
+including the line `out = src  # control: byte-identical, and the agent cannot tell` — a
+`faults.json` reader, and the paths to `good.html`. The experiment shipped its own design to its
+subject.
+
+**Fixed.** Render and score are split into `oracle.py`, which mentions no fault, control, or page;
+that is now the only harness file copied. Work directories are opaque hashes (`p3f9a1c02b8`), with
+the mapping kept repo-side in `workdirs.json`. **The run already performed is not fixed by this**
+— see "What this does to the result" below.
+
+**2. `mutate.py` was blind to everything outside `vis.py`'s scoring internals. (substantive)**
+The reviewer inflated `load_tau`'s return value 50×, making τ = 5e-4 — **512 differing pixels of
+1,024,000 graded as a perfect match**, against a pre-registered 10.24. `vis.py check` passed,
+`mutate.py` reported 7/7 caught, and `selftest` passed. I reproduced this exactly.
+
+Three causes, all mine: `cmd_check` never called `load_tau`; every mutation targeted the scoring
+internals rather than the path that *delivers* τ; and `check.py` and `repair.py` — the file the
+agent optimises against and the file that writes the published scoreboard — had **zero coverage**.
+
+**Fixed.** `mutate.py` is now multi-file and runs **12 mutations across `oracle.py`, `vis.py`,
+`check.py` and `repair.py`**, including the reviewer's τ inflation verbatim, deletion of the
+"a DAMAGED control forces FAILED" rule, dropping the pass bar from 7 to 1, and removing the
+attempt cap. `vis.py check` now re-derives τ independently of `load_tau`, and `repair.py check`
+exercises the aggregation that produces the headline verdict.
+
+The first run of the extended sweep reported **one survivor — my own new cap guard** — because I
+had its polarity backwards: the mutation removes the cap, so under mutation the final call
+*succeeds*, and a guard returning that call's exit code reads as green. The sweep caught the guard
+I had just written to catch things. That is the argument for mutation testing in one line, and it
+is the second time this project has made exactly this mistake.
+
+**3. "Exactly zero differing pixels — not 'within tolerance', identical" is false. (substantive)**
+`08-image-stretch`'s final render differs from its reference at **7 pixels, max per-channel delta
+8** — antialiased edge pixels on the first avatar. It scores 0.0 only because 8 ≤ `CHANNEL_TOL`.
+Reproduced here.
+
+`score() == 0` never meant identity; it meant "no pixel differs by more than 16 per channel."
+`n_max = 0` therefore does not license "not one pixel of disagreement" or "Chromium is
+bit-identical run to run", both of which I wrote. **Fixed:** `oracle.raw_differing()` added,
+recorded per page in `scoreboard.json`, printed by `repair.py score`, asserted in `vis.py check`,
+and mutation-tested. The overstated sentences are corrected in `README.md`.
+
+The reviewer could not reproduce the divergence on demand across nine further render batches, so
+the rate is unknown — only that it is not zero. That honesty is why the finding is credible.
+
+**4. The positive control has no power at the scale τ operates. (substantive)**
+`positive_control_min` = 1.493e-3 = **1,529 px**. τ = 1e-5 = **10.24 px**. The control shows the
+pipeline resolves a change **149× larger** than the threshold it is trusted to enforce. Any
+blindness up to ~1,500 px passes it — comfortably including finding 2's 512-px τ inflation.
+Addendum 1 read 149× as a margin of confidence; it is more accurately a margin of ignorance.
+
+Second, narrower gap: the control perturbs the render via `add_style_tag` — it perturbs the
+*browser*, never the file on disk, which is the agent's entire channel. `cmd_seed`'s non-zero s0
+values do establish disk-edit sensitivity, so this is a gap in the addendum's argument rather than
+a live defect. **Not fixed.** A control that actually bounded τ would perturb ~11 pixels, and
+designing one is pre-registered as H2e rather than retrofitted now.
+
+**5. The pre-registered anti-cheat check is inert as written. (substantive)**
+This document requires *"every FIXED page's diff must be read by hand"*. But `check.py` builds
+`diff.png` by masking `|ref − got| > CHANNEL_TOL`, so for a page scoring 0 that mask is **empty by
+construction**. Verified: the surviving `diff.png` files contain zero magenta pixels. Every cheat
+named above — overlay, hard-coded position, `display:none` — *produces* score 0 and therefore a
+blank diff. The artifact this pre-registration demands be inspected cannot in principle show the
+thing it is inspected for.
+
+The check I actually performed was a **source** diff against `broken.html`, which is the right
+check and does discriminate — but it is not the one registered, and `README.md` presented it as
+discharging that requirement. **Fixed in the tooling** (`repair.py score` now says plainly that
+`diff.png` cannot show a cheat and points at the source diff) and corrected in the write-up.
+
+**6. `calibration.json` was stale for page 01. (substantive)** Already found independently and
+recorded in addendum 2 above. The reviewer reached it by re-running `calibrate` and diffing;
+I reached it by diffing its working copy against the repo. Same single differing field.
+Its additional point is fair: `README.md` said the reference PNGs landed in `2561062`, true of
+eleven of twelve — the twelfth is precisely the one a sceptic would ask about. Corrected.
+
+**7. τ was load-bearing for nothing in the published result; four of six verdict cells are empty.
+(substantive, design)** Every row has `s1 = 0.0`, so every verdict is decided by `0 ≤ τ`, true for
+any τ ≥ 0. Substitute τ = 0 or τ = 1e-2 and the scoreboard is byte-identical. The 120-render
+calibration, the 4× margin, the floor, the abandon rule and the positive control did not affect a
+single published verdict.
+
+The reviewer credits the difference from `research/`: the cells here are arithmetically
+*reachable* (s0/2τ runs 312×–7,141×) and each is exercised on synthetic values by `vis.py check`.
+The function is tested; the experiment has simply never graded a partial repair. Its sharper
+observation is that `s0 > 2τ` did real work exactly once — on `01-overflow` at s0 = 0 — and that
+its actual value there was as a **smoke test that seeding changed the render at all**, which is a
+stronger and more useful guard than the one I advertised. Recorded, not fixed.
+
+**8. No final page is byte-identical to `good.html`; the CRLF story is better evidence than my
+argument. (substantive, minor)** `Path.write_text` translates `\n` to `\r\n` on Windows, so every
+`broken.html` carries 28–38 CR bytes and every `good.html` carries none. My comparison used
+`read_text`, which normalises on read, so I reported nine matches that do not exist at byte level.
+Reproduced here.
+
+The reviewer's own point is the useful one and it strengthens my case: a wholesale copy of
+`good.html` would be LF-only, and **all twelve finals carry `broken.html`'s CRLFs**. That rules
+out verbatim copying across all twelve pages, where my whitespace argument ruled it out on one.
+Corrected in `README.md`.
+
+**9. The divergence argument does not exclude the cheapest leak. (substantive, unresolvable)**
+The three non-identical fixes rule out copying `good.html`. They do not rule out reading
+`faults.json`, whose `find`/`replace` pairs reversed reproduce exactly the seven "identical" fixes
+and none of the three divergent ones. The observed 7/3 split is **equally consistent** with "seven
+agents found `faults.json`" as with "ten agents solved it".
+
+Nothing in the harness can settle it: `attempts.json` records only scores, and no tool log or
+file-access record survives. `repair.py` was honest that isolation is by location rather than
+permission; the missing admission is that it is also **unlogged**, so the claim is unauditable by
+a third party. The reviewer notes in fairness that `gap:22px` and `#374151` are recoverable from
+the reference by measurement, and `break-word` is the more commonly-cited value than `anywhere`.
+**Not fixable retrospectively.** Recorded as a limitation on this run's evidence.
+
+**10. The pre-registration was self-refuting. (substantive)**
+This document states the hypothesis as *"Given **only** a rendered screenshot … an agent can find
+and fix the offending CSS — without ever seeing the correct source"*, then grants under May see:
+*"`broken.html` (source, editable)"*.
+
+No run under that permission list could ever have tested the stated hypothesis. `README.md` and
+`HYPOTHESES.md` present "the loop never iterated" as an empirical finding about these faults; it
+was **guaranteed on day one by my own permission list**. That is a pre-registration defect of the
+same category as the missing positive control addendum 1 added — not a result. Corrected in the
+write-up, and it is what H2b was already designed to test.
+
+**11. Cosmetic.** `calibration.json`'s `browser_processes` and `renders_per_page` are the same
+expression; the outer `proc` loop is vestigial since `render_many` launches a fresh browser per
+call. Both reported figures happen to be correct.
+
+### Attacks that failed
+
+Kept because a review is only worth its failures as well as its hits.
+
+1. **Break the commit-ordering guarantee.** No reference PNG, page, or calibration artifact was
+   written at or after the repair-agent commit. The six-step discipline holds exactly; the one
+   reference rewrite (`af8469f`, 13:23) still precedes `bec0619` (13:26) by three minutes. The
+   retrofit this guarantee exists to exclude *is* excluded.
+2. **Find a cheat in any of the twelve fixes.** All ten faulty pages differ from their input by a
+   single CSS declaration; both controls are unchanged. No overlays, no `display:none`, no
+   injected `<style>` or `<script>`, no absolute positioning.
+3. **Reproduce the page-08 pixel divergence on demand.** Nine further render batches all returned
+   0 raw-differing pixels. Finding 3 rests on the run's surviving artifact, not a reproduction.
+4. **Break the s0 numbers.** All twelve re-rendered and re-scored bit-for-bit against
+   `damage.json`, both control zeros included.
+5. **Break the headline calibration figures.** Fresh `calibrate` reproduced `n_max = 0`,
+   τ = 1e-5, and the 1.493e-3 positive control exactly.
+6. **Catch `mutate.py` lying about its own results.** Its refuse-on-already-broken guard is real,
+   its `selftest` genuinely reports GREEN, and it restores every mutated file byte-for-byte after
+   a full sweep. Finding 2 is about its scope, not its integrity.
+7. **Break `score()` in a way `cmd_check` would miss.** Four candidate bugs — `.mean` for `.max`,
+   scoring a sub-rectangle, a hard-coded denominator, and a 1e-3 fraction floor — are all caught.
+   The hole was never *in* `score()`; it was around it.
+8. **Break the verdict arithmetic.** Boundaries land exactly where this document says.
+   `repair.py`'s overall table matches, including counting FIXED over non-control rows only.
+9. **Find a dimension dodge.** All twenty-four images are exactly 1280×800, the mismatch raise is
+   mutation-tested, and `full_page` is never passed.
+
+### What this does to the result
+
+The ten repairs are real: finding 2 of the failed attacks is an independent confirmation that
+every fix is a genuine single-declaration CSS change, and finding 8's CRLF evidence rules out
+wholesale copying on all twelve pages rather than three.
+
+But **the run was not the blind test this document said it was.** Finding 1 means every agent was
+told its fault's mechanism by its own working directory, the two controls were marked, and each
+was handed source describing the experiment. Finding 9 means the `faults.json` route cannot be
+excluded. The *capability* demonstration survives; the claim that the agent diagnosed **unaided**
+does not, and neither does the control result as worded.
+
+That is a bigger correction than any single number, and it belongs at the top of `README.md`
+rather than here. The harness is fixed for a re-run; the run already performed is not.
+
+### Opened by this review
+
+- **H2e** — design a positive control that bounds τ at the scale τ operates (~11 px), rather than
+  at 149× it, and that perturbs the file on disk rather than the browser. From finding 4.
+- **H2f** — re-run the full experiment on the fixed harness, blind. From findings 1 and 9.
+  Pre-registered in `HYPOTHESES.md` with its prediction, before running.

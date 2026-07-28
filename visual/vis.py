@@ -15,52 +15,27 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+
+# Render and score live in oracle.py, which is the only harness file the repair
+# agent ever sees. See ORACLE.md addendum 3, finding 1.
+from oracle import (ATTEMPT_CAP, CHANNEL_TOL, FREEZE_CSS, VIEWPORT,  # noqa: F401
+                    load_rgb, raw_differing, render_many, score)
 
 HERE = Path(__file__).parent
 PAGES = HERE / "pages"
 REF = HERE / "ref"
 
 # --- pre-registered in ORACLE.md, do not tune -------------------------------
-VIEWPORT = {"width": 1280, "height": 800}
-CHANNEL_TOL = 16        # per-channel absolute difference that counts as a change
 TAU_MARGIN = 4          # tau = TAU_MARGIN * worst observed re-render noise
 TAU_FLOOR = 1e-5        # ...but never below this (10.24 px of 1280x800)
 TAU_ABANDON = 1e-3      # noise above this -> renderer unusable, harness ABANDONED
 CALIB_REPEATS = 5
 CALIB_PROCESSES = 2
-ATTEMPT_CAP = 6
 # ----------------------------------------------------------------------------
-
-# Injected into every page at render time so a blinking caret or an unfinished
-# transition cannot masquerade as a fault.
-FREEZE_CSS = (
-    "*,*::before,*::after{animation:none!important;"
-    "transition:none!important;caret-color:transparent!important}"
-)
 
 
 def page_ids():
     return sorted(p.name for p in PAGES.iterdir() if (p / "good.html").exists())
-
-
-# --- scoring ----------------------------------------------------------------
-
-def load_rgb(path):
-    return np.asarray(Image.open(path).convert("RGB"), dtype=np.int16)
-
-
-def score(a, b):
-    """Fraction of pixels whose max per-channel difference exceeds CHANNEL_TOL.
-
-    Accepts paths or arrays. Identical images score exactly 0.0.
-    """
-    A = a if isinstance(a, np.ndarray) else load_rgb(a)
-    B = b if isinstance(b, np.ndarray) else load_rgb(b)
-    if A.shape != B.shape:
-        raise ValueError(f"dimension mismatch: {A.shape} vs {B.shape}")
-    d = np.abs(A - B).max(axis=2)
-    return float((d > CHANNEL_TOL).sum()) / (A.shape[0] * A.shape[1])
 
 
 def tau_from_noise(n_max):
@@ -87,35 +62,32 @@ def verdict(s0, s1, tau, control=False):
     return "UNCHANGED"
 
 
-def load_tau():
+def read_calibration():
     f = HERE / "calibration.json"
     if not f.exists():
         raise SystemExit("no calibration.json -- run `python vis.py calibrate` first")
-    return json.loads(f.read_text())["tau"]
+    return json.loads(f.read_text())
 
 
-# --- rendering --------------------------------------------------------------
+def load_tau():
+    """The threshold actually used at runtime.
 
-def render_many(jobs, extra_css=""):
-    """jobs: list of (html_path, png_path). One browser process for the batch.
-
-    extra_css is only ever used by the calibration positive control; the pages
-    themselves are always rendered with nothing beyond FREEZE_CSS.
+    Re-derived from the recorded n_max rather than trusted from the file, so a
+    bug on this delivery path cannot quietly hand every caller a different
+    threshold than the pre-registered rule produces. Adversarial review finding
+    2: inflating this return value 50x -- grading 512 differing pixels as a
+    perfect match -- passed vis.py check, all seven mutations, and the selftest.
     """
-    from playwright.sync_api import sync_playwright
-
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
-        try:
-            page = browser.new_page(viewport=VIEWPORT, device_scale_factor=1)
-            for src, out in jobs:
-                page.goto(Path(src).resolve().as_uri())
-                page.add_style_tag(content=FREEZE_CSS + extra_css)
-                page.evaluate("document.fonts.ready")
-                Path(out).parent.mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=str(out))  # viewport only, never full_page
-        finally:
-            browser.close()
+    cal = read_calibration()
+    tau = cal["tau"]
+    expected = tau_from_noise(cal["n_max"])
+    if tau != expected:
+        raise SystemExit(
+            f"tau in calibration.json is {tau!r} but the pre-registered rule applied "
+            f"to the recorded n_max={cal['n_max']!r} gives {expected!r}. One of them "
+            f"has been tampered with or the file is stale."
+        )
+    return tau
 
 
 def cmd_shoot(which=None):
@@ -304,6 +276,31 @@ def cmd_check():
     assert verdict(1.5 * t, 0.7 * t, t) == "FIXED"
     assert "PARTIAL" not in {verdict(1.5 * t, x * t, t) for x in np.linspace(0, 1.5, 200)}, \
         "with s0 < 2*tau the PARTIAL cell must be unreachable -- that is why the rule exists"
+
+    # The threshold actually delivered to callers must equal the pre-registered
+    # rule applied to the recorded noise. Nothing checked this before: review
+    # finding 2 inflated load_tau's return 50x and every guard stayed green,
+    # because cmd_check never called it. Verified independently of load_tau's
+    # own internal consistency check, so a mutated `return` is still caught.
+    if (HERE / "calibration.json").exists():
+        cal = read_calibration()
+        delivered = load_tau()
+        expected = tau_from_noise(cal["n_max"])
+        assert delivered == expected, (
+            f"load_tau() delivers {delivered!r} but the pre-registered rule on the "
+            f"recorded n_max={cal['n_max']!r} gives {expected!r}")
+        assert delivered == TAU_FLOOR, (
+            f"tau is {delivered!r}; this study's calibration pins it at the floor "
+            f"{TAU_FLOOR!r} and a change here invalidates every published verdict")
+
+    # score() == 0 does NOT mean the images are identical -- it means no pixel
+    # differs by more than CHANNEL_TOL. Review finding 3 caught the README
+    # claiming otherwise, so the distinction is now asserted rather than assumed.
+    near = base.copy()
+    near[3, 3, 0] += CHANNEL_TOL
+    assert score(base, near) == 0.0
+    assert raw_differing(base, near) == (1, CHANNEL_TOL), \
+        "raw_differing must see a change that score() tolerates, or the two agree wrongly"
 
     print("  vis.py self-check: all assertions passed")
 

@@ -62,6 +62,23 @@ Reaching MDE = 5.77 bps (the in-sample point estimate) needs `(10.38/5.77)² ≈
 about 13,400 trading days, or **roughly 53 years** of daily data. That is longer than SPY has
 existed.
 
+## H1a-cal — Are the p-values themselves trustworthy?
+
+Before accepting any verdict, the tests were checked for calibration. `run.py calibrate` rotates
+the TOM label vector to a random offset 200 times. This makes the null true by construction while
+leaving the actual SPY return series untouched, so any rejection is a false positive by definition.
+
+| Test | False-positive rate at α = 0.05 | Nominal |
+|---|---|---|
+| Welch t | 0.040 | 0.050 |
+| Stationary block bootstrap | 0.045 | 0.050 |
+
+Mean p-value 0.477 (t) and 0.474 (bootstrap) against 0.500 expected under a uniform null.
+Bootstrap p-values versus uniform: KS = 0.068, p = 0.300 — consistent with uniform.
+
+Neither test over-rejects. Had they, the reported p-values would have been too small and the
+KILLED verdict correspondingly weaker. They did not, so the verdict stands on its own terms.
+
 ## H1b — Can pooling correlated markets recover the power? (pre-registered, before running)
 
 **Hypothesis:** stacking several developed-market index ETFs over the same 2010+ window raises

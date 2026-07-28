@@ -246,5 +246,39 @@ def check():
     print("self-check passed")
 
 
+def calibrate(n_trials=200, n_boot=1000):
+    """Measure the false-positive rate of both tests on real SPY returns.
+
+    Rotating the TOM label vector by a random offset makes the null true by construction —
+    the labels no longer align with the calendar — while leaving the return series itself
+    completely untouched, fat tails and volatility clustering included. A test that is
+    correctly calibrated should reject at 5% and no more. If it rejects more often, every
+    p-value reported by this study is too small and the KILLED verdict is worth less than
+    it looks.
+    """
+    df = label_all(load())
+    held = df[df["date"] >= SPLIT]
+    ret, mask = held["ret"].to_numpy(), held["tom3"].to_numpy()
+    rng = np.random.default_rng(7)
+    p_t, p_b = [], []
+    for i in range(n_trials):
+        rolled = np.roll(mask, int(rng.integers(5, len(mask) - 5)))
+        res = stats.ttest_ind(ret[rolled], ret[~rolled], equal_var=False)
+        t, two = float(res.statistic), float(res.pvalue)
+        p_t.append(two / 2 if t > 0 else 1 - two / 2)
+        p_b.append(bootstrap_p(ret, rolled, n_boot=n_boot, seed=1000 + i))
+        if (i + 1) % 50 == 0:
+            print(f"  {i + 1}/{n_trials}")
+    p_t, p_b = np.array(p_t), np.array(p_b)
+    print(f"\nfalse-positive rate at alpha=0.05 over {n_trials} rotated-label trials:")
+    print(f"  Welch t   {(p_t < 0.05).mean():.3f}   (nominal 0.050)")
+    print(f"  bootstrap {(p_b < 0.05).mean():.3f}   (nominal 0.050)")
+    print(f"  mean p:  t={p_t.mean():.3f}  boot={p_b.mean():.3f}   (uniform null -> 0.500)")
+    ks = stats.kstest(p_b, "uniform")
+    print(f"  bootstrap p-values vs uniform: KS={ks.statistic:.3f}, p={ks.pvalue:.3f} "
+          f"({'consistent with uniform' if ks.pvalue > 0.05 else 'NOT uniform — miscalibrated'})")
+
+
 if __name__ == "__main__":
-    check() if "check" in sys.argv else main()
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "main"
+    {"check": check, "calibrate": calibrate}.get(cmd, main)()

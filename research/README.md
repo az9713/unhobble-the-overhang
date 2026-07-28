@@ -197,6 +197,12 @@ each one. It exits non-zero if any mutation survives. Run it after touching `run
 mutation reported GREEN means that guard is decorative, which is exactly the state all three
 were in before the second review pass.
 
+Its *failure* path is verified too, not just its success path, since a harness that can only say
+"all caught" is worth nothing. Reverting the first guard back to the weak day-of-month proxy
+makes it report `GREEN … guard is decorative` and exit 1; and if `run.py` is broken outright it
+refuses to proceed rather than reporting three phantom catches, which is the moment a green
+result would be most misleading and least earned.
+
 Data is cached to CSV on first run, so every later run is reproducible from identical bytes.
 Requires `numpy`, `pandas`, `scipy`.
 

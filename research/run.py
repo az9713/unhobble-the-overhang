@@ -185,8 +185,9 @@ def reachability(ins, held):
     advance is the ratio — the table only has four live cells when the in-sample effect
     exceeds 2 x 1.645 = 3.29 standard errors. Nobody checked that before committing it.
 
-    The 1.645 is a normal approximation to the Welch critical value; at these sample sizes
-    the exact t value is 1.6452, so the substitution changes nothing here.
+    The 1.645 is a normal approximation to the Welch critical value. At the Welch-Satterthwaite
+    df of 1222.3 the exact value is 1.6461 (not 1.6452, which is the value at the naive n-2 df),
+    moving the threshold by 0.005 bps. The substitution changes nothing here.
     """
     thresh = 1.645 * held["se_bps"]
     att_ceiling = 0.5 * ins["d_bps"]

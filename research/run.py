@@ -346,7 +346,27 @@ def check():
     assert not reachability({"d_bps": 5.77}, {"se_bps": 4.18})["attenuated_reachable"]
     assert reachability({"d_bps": 100.0}, {"se_bps": 4.18})["attenuated_reachable"]
 
-    # The real series must keep its first surviving month complete — the finding-4 regression.
+    # Finding-4 regression, on synthetic series with every awkward start date. The first
+    # pct_change produces a NaN; it must always land inside the month the trim removes. If it
+    # ever survives into a kept month, dropna deletes a real trading day and that month goes
+    # partial again — silently, since the labels still look plausible.
+    for start in ("2020-01-01", "2020-01-02", "2020-01-15", "2020-01-31"):
+        s = pd.DataFrame({"date": pd.bdate_range(start, "2020-06-15")})
+        s["ret"] = pd.Series(np.arange(len(s)) + 100.0).pct_change()
+        t = trim_partial_months(s)
+        assert t["ret"].isna().sum() == 0, f"NaN survived the trim, start={start}"
+        fm = t[t["date"].dt.to_period("M") == t["date"].dt.to_period("M").iloc[0]]
+        expected = pd.bdate_range(fm["date"].iloc[0].replace(day=1),
+                                  fm["date"].iloc[0] + pd.offsets.MonthEnd(0))
+        assert len(fm) == len(expected), \
+            f"first surviving month has {len(fm)} of {len(expected)} days, start={start}"
+        lm = t[t["date"].dt.to_period("M") == t["date"].dt.to_period("M").iloc[-1]]
+        expected = pd.bdate_range(lm["date"].iloc[0].replace(day=1),
+                                  lm["date"].iloc[0] + pd.offsets.MonthEnd(0))
+        assert len(lm) == len(expected), \
+            f"last surviving month has {len(lm)} of {len(expected)} days, start={start}"
+
+    # ...and on the real series.
     real = load()
     first = real[real["date"].dt.to_period("M") == real["date"].dt.to_period("M").iloc[0]]
     assert first["date"].iloc[0].day <= 3, \

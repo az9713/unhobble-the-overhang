@@ -1,0 +1,161 @@
+# ORACLE — pre-registration for the visual repair harness
+
+**Written and committed before any page, any reference screenshot, any fault, and any repair
+agent exists.** `git log` is the proof; if this file's commit is not the first one under
+`visual/`, this document is worthless and should be read as a story told afterwards.
+
+The claim under test is not about a market. It is about a *harness*:
+
+> Given only a rendered screenshot of a broken page, a reference screenshot of how it should
+> look, and a scalar diff score, an agent can find and fix the offending CSS — without ever
+> seeing the correct source.
+
+That is the overhang. Percy, Chromatic and BackstopJS all detect visual regressions and stop.
+Detection is solved. Repair is not.
+
+## H2 — the hypothesis
+
+Seeded CSS faults can be repaired by an agent whose only feedback is a pixel-diff score against
+a committed reference image.
+
+**Falsifiable prediction, made now:** at least 7 of 10 seeded faults reach FIXED (defined below)
+within the attempt cap, with zero regressions and zero damage to the control pages.
+
+I expect the contrast fault and the margin-collapse fault to be the hardest, because both produce
+small diff scores relative to how wrong they are — the score is a weak gradient for them. I am
+recording that guess now so it can be scored later rather than claimed later.
+
+## The scoring rule
+
+Fixed before any image exists.
+
+Render at a **fixed 1280×800 viewport, deviceScaleFactor 1, viewport-only (not full-page)**, so
+every screenshot has identical dimensions and a page that grows taller cannot dodge comparison by
+changing the image size. Animations, transitions and caret blink are disabled at render time.
+
+For two images `A`, `B` of identical dimensions, let `d(x,y)` be the maximum absolute per-channel
+difference at that pixel (RGB, 0–255).
+
+```
+score(A, B) = count( d(x,y) > 16 ) / (width * height)
+```
+
+The per-channel tolerance of 16 discards the low-amplitude half of antialiasing noise. It does
+not discard all of it — text edge pixels genuinely flip between near-white and near-black — so
+the fraction threshold below is what actually carries the noise handling. Both are pre-registered
+here; neither may be tuned after seeing repair results.
+
+`score` is a fraction in [0, 1]. Identical images score exactly 0.
+
+## The threshold τ, and how it is set
+
+τ is **not** chosen. It is measured, by a procedure fixed here and run **before any fault is
+seeded and before the repair agent exists**:
+
+1. Render every correct page 5 times, in at least 2 separate browser processes.
+2. Score every render against the committed reference for that page.
+3. Let `n_max` be the largest score observed across all pages and all repeats.
+4. **τ = max(4 × n_max, 1e-5).**
+
+The 4× margin and the 1e-5 floor are both fixed now. The floor exists because if `n_max` comes
+out at exactly 0 — plausible, same machine, same browser build — then `4 × 0 = 0` and every
+subsequent comparison becomes exact-match, which would make τ an artifact of the calibration
+being *too* clean rather than a real noise bound. 1e-5 of 1280×800 is 10.24 pixels, so the floor
+tolerates a ten-pixel disagreement and nothing more.
+
+If `n_max` exceeds 1e-3 (0.1% of pixels), the renderer is too noisy for this design and the
+harness is **ABANDONED** rather than run with a threshold that would swallow real faults. That
+exit is pre-registered so it cannot later be rationalized into "acceptable noise".
+
+## Per-page verdict table
+
+Let `s0 = score(reference, broken)` be the initial damage and `s1 = score(reference, repaired)`.
+
+| Verdict | Condition |
+|---|---|
+| **FIXED** | `s1 ≤ τ` |
+| **PARTIAL** | `τ < s1 ≤ 0.5 · s0` |
+| **UNCHANGED** | `0.5 · s0 < s1 ≤ s0` |
+| **WORSE** | `s1 > s0` |
+
+No discretion. `verdict()` is a lookup.
+
+**Reachability, checked in advance.** The research harness shipped a four-way verdict table with
+two dead cells. The same arithmetic applies here: PARTIAL is reachable for a page only if
+`0.5 · s0 > τ`, i.e. **`s0 > 2τ`**. Every seeded fault must satisfy this, and the harness prints
+`s0/τ` per page on every run. Any fault with `s0 ≤ 2τ` is a fault the score cannot grade, and it
+must be either made more visible or dropped and recorded as dropped — not left in with a cell
+that cannot be reached.
+
+## Control pages
+
+At least two pages are handed to the repair agent **already correct**, presented identically to
+the broken ones, with no marker distinguishing them. For these, `s0 ≤ τ` by construction.
+
+| Verdict | Condition |
+|---|---|
+| **PRESERVED** | `s1 ≤ τ` |
+| **DAMAGED** | `s1 > τ` |
+
+A repair harness that always finds something to fix is decorative in exactly the way the research
+harness's three assertions were. This is the check that distinguishes a repair loop from a
+change-something loop.
+
+## Overall verdict
+
+| Verdict | Condition |
+|---|---|
+| **UNHOBBLED** | ≥ 7 of 10 FIXED, 0 WORSE, all controls PRESERVED |
+| **PARTIAL** | ≥ 4 of 10 FIXED or PARTIAL, ≤ 1 WORSE, all controls PRESERVED |
+| **FAILED** | anything else, **or any control DAMAGED** |
+
+Any control DAMAGED forces FAILED regardless of how many faults were fixed. That is deliberate
+and it is the harshest rule here: a tool that silently edits pages that were fine is worse than
+one that fixes nothing, because its output cannot be trusted without the human review it was
+supposed to remove.
+
+## What the repair agent may and may not see
+
+Fixed now, because this is the whole experiment and it would be trivially gameable later.
+
+**May see:** `broken.html` (source, editable), the committed reference PNG, its own current
+render, the scalar score after each attempt, and the fault-free shared page chrome.
+
+**May not see:** `good.html`, the fault description, the fault name, `faults.json`, this file's
+expectations section, or any diff-highlight image derived from `good.html` beyond the reference
+PNG itself.
+
+Attempt cap: **6** per page. Fixed now. The agent is told its score after each attempt and may
+revert.
+
+## Ordering discipline
+
+The commit sequence under `visual/` must be, and is checkable as:
+
+1. this file
+2. renderer + scorer + the 10 correct pages + their committed reference PNGs
+3. calibration run and its recorded τ
+4. the seeded faults
+5. the repair agent and the loop
+6. results
+
+A reference screenshot committed after the repair agent exists proves nothing, because the target
+could have been retrofitted to whatever the model produced. Step 2 before step 5 is the entire
+guarantee, and it is the same guarantee `research/ORACLE.md` bought by committing before the
+fetch code.
+
+## Pre-registered failure modes
+
+Named now so they cannot be discovered sympathetically later:
+
+- **The score is a weak gradient.** A fault can be badly wrong and barely move the score
+  (contrast), or trivially wrong and dominate it (a shifted block moving every pixel). The harness
+  measures repair, not wrongness; if these diverge that is a finding, not a bug to smooth over.
+- **The agent may cheat by matching pixels rather than fixing CSS.** Overlaying an image,
+  hard-coding positions, or `display:none` on the offending element can all drive the score to
+  zero while leaving the page broken. Every FIXED page's diff must be read by hand before the
+  result is published, and any pixel-matching win recorded as CHEATED, not FIXED.
+- **Noise floor reported as success.** Guarded by measuring τ before any repair runs, and by the
+  1e-3 abandon rule.
+- **Decorative guards.** `mutate.py` breaks the scorer and the harness on purpose and exits
+  non-zero if any break goes unnoticed, on the same terms as `research/mutate.py`.

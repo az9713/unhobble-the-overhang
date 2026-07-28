@@ -10,24 +10,32 @@
     "EWC",
     "EWA"
   ],
-  "rho": 0.7946684559347911,
-  "effective_multiplier": 1.213589974232465,
-  "ceiling": 1.258386428367377,
-  "note": "effective sample multiplier k/(1+(k-1)rho) -> 1/rho as k grows",
+  "measured": {
+    "rho": 0.7946684728801282,
+    "rho_min": 0.653471539124883,
+    "rho_max": 0.9367257245380888,
+    "rho_sd": 0.07521190599929661,
+    "effective_multiplier": 0.931299929300436
+  },
+  "formula_derived": {
+    "multiplier": 1.2135899528406626,
+    "ceiling": 1.2583864015338193,
+    "note": "effective sample multiplier k/(1+(k-1)rho) -> 1/rho as k grows"
+  },
   "pooled": {
     "label": "pooled EW, 2010+",
     "n_days": 4147,
     "n_tom": 792,
-    "tom_mean_bps": 4.282318676079352,
-    "other_mean_bps": 3.0743416108670503,
-    "d_bps": 1.207977065212301,
-    "t": 0.26938206380461277,
-    "p_ttest": 0.3938404694005306,
-    "se_bps": 4.484252025363006,
-    "mde80_bps": 11.149979929320674,
+    "tom_mean_bps": 4.282318046547635,
+    "other_mean_bps": 3.0743415151104827,
+    "d_bps": 1.2079765314371524,
+    "t": 0.2693820417595961,
+    "p_ttest": 0.3938404778757151,
+    "se_bps": 4.484250410853978,
+    "mde80_bps": 11.149975914884568,
     "ci95_bps": [
-      -7.58115690449919,
-      9.99711103492379
+      -7.581154273836645,
+      9.997107336710949
     ],
     "p_boot": 0.3845
   },
@@ -35,19 +43,19 @@
     "label": "HELD-OUT 2010+",
     "n_days": 4147,
     "n_tom": 792,
-    "tom_mean_bps": 6.989077100196306,
-    "other_mean_bps": 5.615370020153437,
-    "d_bps": 1.3737070800428697,
-    "t": 0.3289384090840366,
-    "p_ttest": 0.3711292956748744,
-    "se_bps": 4.176183267463659,
-    "mde80_bps": 10.383974707490978,
+    "tom_mean_bps": 6.9890851549879365,
+    "other_mean_bps": 5.6153681023346875,
+    "d_bps": 1.3737170526532494,
+    "t": 0.328940889753669,
+    "p_ttest": 0.37112835835813507,
+    "se_bps": 4.176182090593762,
+    "mde80_bps": 10.383971781233562,
     "ci95_bps": [
-      -6.811612124185902,
-      9.559026284271642
+      -6.811599844910523,
+      9.559033950217023
     ],
-    "p_boot": 0.3609
+    "p_boot": 0.3608
   },
-  "mde_gain": 0.9312998564405159,
-  "years_needed_for_target": 61.45115351151671
+  "years_needed_for_target": 61.45110926180745,
+  "target_caveat": "TARGET_MDE_BPS is the in-sample point estimate, whose own 95% CI includes zero; the year figures are a ratio of two noisy quantities and are not identified"
 }

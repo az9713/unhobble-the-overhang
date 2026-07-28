@@ -94,6 +94,104 @@ each slice's edges.
 
 No result had been observed when this was written; only synthetic self-check data had been run.
 
+## Addendum 2 — corrections from adversarial review (recorded AFTER the result)
+
+Unlike Addendum 1, everything here was written **after** the verdict was known. That is a
+materially weaker position and the distinction is the point of recording it. None of it changes
+the KILLED verdict; all of it changes numbers or claims that were published alongside it.
+
+An adversarial reviewer agent was dispatched with instructions to refute rather than validate.
+Six findings landed. All were independently reproduced before being accepted.
+
+**1. The dividend basis biases the result against H1 — my original claim was backwards.**
+I had written that dividend timing "cannot land in either direction" because returns used
+adjusted close. That reasoning is inverted. Adjusted close is a *total-return* series: it credits
+the dividend back on the ex-date. Every one of the 135 ex-dates is a non-TOM day, so the
+adjustment systematically lifts the non-TOM mean and *shrinks* the measured effect.
+
+Measured bias: **0.87 bps/day**, which independently matches the value predicted from the
+dividend stream alone (0.870 bps/day = total distributions ÷ non-TOM days ÷ mean price). On a
+price-only basis the held-out effect is +2.24 bps/day (p = 0.296) rather than +1.37 (p = 0.371),
+and the in-sample effect is +6.69 (p = 0.081) rather than +5.80.
+
+This matters for the literature comparison: Lakonishok & Smidt used a price-only Dow index, so
+price-only is the comparable basis and the original write-up compared unlike things in the
+direction that favoured KILLED. The pre-registered primary remains adjusted close — changing the
+primary basis after seeing results is exactly the manipulation this document exists to prevent —
+but price-only is now reported alongside it as a declared secondary.
+
+**2. The two "co-primary" tests are one test reported twice.** The bootstrap was justified above
+as preserving "the serial dependence the t-test ignores". It does not reach the statistic. Across
+block lengths 1 to 120 the p-value spans only 0.360–0.385, and L = 1 — pure iid resampling,
+preserving no dependence whatsoever — gives 0.377 against L = 20's 0.360. The bootstrap null is
+near-Gaussian and its standard deviation is within 2% of the analytic Welch standard error.
+
+Consequence: **the four-outcome verdict table had two live cells.** Significance required
+d > 1.645 × SE = 6.87 bps; ATTENUATED additionally required d < half the in-sample effect =
+2.90 bps. Those conditions are disjoint, so ATTENUATED was unreachable for *any* possible data.
+CONFIRMED required d ≥ 118% of the in-sample effect it was supposed to measure decay from.
+INCONCLUSIVE needed two tests that disagree, and they correlate at 0.998. The table looked like a
+careful four-way commitment and functioned as a two-way one.
+
+**3. The remedy for fat tails was diagnosed correctly and then not applied.** This document
+identified fat tails as the reason a plain t-test is inadequate, and then chose a bootstrap that
+does not address them. The mean-difference statistic remains outlier-dominated. Outlier-resistant
+alternatives on 198 monthly differences: Wilcoxon signed-rank p = 0.170, sign test 108/198
+positive p = 0.114, and trimmed means rising from +1.34 bps (0% trim) to +3.71 bps (20% trim).
+All remain above 0.05, so KILLED survives — but p = 0.371 overstates how settled the question is.
+
+**4. A real off-by-one at the *start* of the series, live until review.** `load()` trimmed
+partial months, then differenced, then dropped the resulting NaN — which deleted 1993-02-01, the
+first trading day of the first surviving month, leaving February 1993 partial. 1993-02-04 was
+being labelled a TOM day when it is that month's fourth trading day. Fixed by differencing
+before trimming. In-sample d moves from +5.7727 to +5.7974 bps (p 0.1137 → 0.1127); held-out is
+untouched. Economically nil, but Addendum 1 claimed this whole class of defect had been caught
+at the end of the series while it was still live at the start.
+
+**5. `pooling.py` violated Addendum 1 and was correct only by luck.** It sliced to the held-out
+window and *then* labelled, which Addendum 1 explicitly forbids. Harmless here only because
+2010-01-04 happens to be January 2010's true first trading day. Any other split date would have
+silently mislabelled the first month. Fixed, with a self-check assertion guarding it.
+
+**6. "Measured 1.21×" was a formula output presented as a measurement.** Only ρ = 0.795 was
+measured. The 1.21× effective-sample multiplier was computed *from* ρ via the equicorrelation
+formula. The empirically measured multiplier is 0.93× — outside the predicted 1.2–1.4× band. The
+H1b prediction held in substance (pooling does not help) but not in the terms it was stated in,
+and the code printed "MDE improved 0.93×", calling a worsening an improvement. Also, the 1/ρ
+ceiling assumes equicorrelation, while actual pairwise correlations range 0.653 to 0.937.
+
+**Also noted:** the 53-year and 61-year figures, and H1b's kill criterion, are all benchmarked to
+the in-sample estimate of 5.77 bps/day, whose own 95% CI is [−3.59, +15.14] and includes zero.
+They are a ratio of two noisy quantities and are not identified. Treat them as illustrative only.
+
+### Attacks that were tried and did not land
+
+Recorded because a review that only lists hits is not a review.
+
+- **COVID inflating the error bars.** Excluding 2020 makes the effect go *negative* (−0.44 bps,
+  p = 0.543); excluding February–April 2020 gives +0.82 bps (p = 0.419). The MDE barely moves.
+  This document forbids that rescue anyway, and it would have rescued nothing.
+- **The t-test being undersized under fat tails** (which would have propped KILLED up). 3,000
+  simulations with fat-tailed, volatility-clustered returns and the real mask gave a rejection
+  rate of 0.0573 against nominal 0.05 — correctly sized, if anything marginally liberal, which
+  works *against* KILLED. Independent of the rotation test in `run.py calibrate`, same answer.
+- **`sb_index` correctness.** Verified as a correct circular Politis–Romano stationary bootstrap:
+  block lengths, truncation, within-block offsets, wrap-around, and a correctly centred null.
+- **The one-sided p sign branch.** Correct in both branches, matching scipy's
+  `alternative='greater'` to ten decimal places on real data and on a forced-negative case.
+- **The TOM mask implementing [−1,+3].** Exact: 198 held-out months × 4 = 792 TOM days, 203
+  in-sample months × 4 = 812. Only the single day in finding 4 was wrong.
+- **Addendum 1 being post-hoc.** Disproved by timestamps: this file was committed at 06:36:36 and
+  `spy.csv` was downloaded at 06:36:53, seventeen seconds later. Every design parameter — the
+  split date, both alternative windows, the 2018 break, seed 42, block length 20, 10,000
+  resamples — appears in the pre-download commit and matches the code.
+- **Better pooling weights rescuing H1b.** Minimum-variance weighting recovers almost nothing:
+  MDE 10.02 versus SPY's 10.38 even *with* look-ahead bias, and out of sample it is worse. The
+  structural conclusion survives; the narrow correction is that "pooling hurt" is
+  weighting-dependent — with better weights it helps slightly instead of hurting.
+- **The unpaired daily design wasting power.** Pairing within month gives MDE 9.98 versus 10.38,
+  about 4%. Irrelevant.
+
 ## Known limitations of this design
 
 - Single asset, single market. A result here says nothing about other indices or countries.

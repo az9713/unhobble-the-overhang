@@ -20,15 +20,22 @@ CEILING_NOTE = "effective sample multiplier k/(1+(k-1)rho) -> 1/rho as k grows"
 
 
 def panel():
-    """Adjusted-close returns for all tickers on their common trading days."""
+    """Adjusted-close returns for all tickers on their common trading days.
+
+    Returns the FULL series, unsliced. The caller must label it before slicing to the
+    held-out window — labelling a slice re-creates the partial-month artifact that
+    ORACLE.md addendum 1 exists to remove. An earlier version sliced here and was correct
+    only by luck, because 2010-01-04 happens to be January 2010's true first trading day;
+    any other SPLIT would have silently mislabelled the first month.
+    """
     wide = None
     for t in TICKERS:
         s = fetch(t)[["date", "adjclose"]].rename(columns={"adjclose": t})
         wide = s if wide is None else wide.merge(s, on="date", how="inner")
-    wide = trim_partial_months(wide.sort_values("date").reset_index(drop=True))
-    rets = wide[TICKERS].pct_change()
-    out = pd.concat([wide[["date"]], rets], axis=1).dropna().reset_index(drop=True)
-    return out[out["date"] >= SPLIT].reset_index(drop=True)      # held-out window only
+    wide = wide.sort_values("date").reset_index(drop=True)
+    rets = wide[TICKERS].pct_change()                      # difference first, then trim
+    out = pd.concat([wide[["date"]], rets], axis=1)
+    return trim_partial_months(out).dropna().reset_index(drop=True)
 
 
 def mean_pairwise_corr(df):
@@ -37,10 +44,11 @@ def mean_pairwise_corr(df):
 
 
 def main():
-    df = panel()
+    full = label_all(panel())                    # label the full series...
+    df = full[full["date"] >= SPLIT].reset_index(drop=True)   # ...then slice
     rho = mean_pairwise_corr(df)
     k = len(TICKERS)
-    multiplier = k / (1 + (k - 1) * rho)
+    predicted = k / (1 + (k - 1) * rho)
 
     # Equal-weighted daily cross-section. Its standard error already embeds the correlation,
     # so the MDE it produces is the real one, not a formula-based approximation.
@@ -48,17 +56,26 @@ def main():
     r = test(ew, "pooled EW, 2010+")
     spy = json.loads((HERE / "results.json").read_text())["held_out"]
 
+    corr = df[TICKERS].corr().to_numpy()
+    off = corr[np.triu_indices_from(corr, k=1)]
+
     print(f"H1b — pooled {k} ETFs: {', '.join(TICKERS)}")
     print(f"common trading days 2010+: {len(df)}  ({df['date'].min().date()} -> {df['date'].max().date()})\n")
-    print(f"mean pairwise daily correlation rho = {rho:.3f}")
-    print(f"effective sample multiplier = {k}/(1+{k - 1}x{rho:.3f}) = {multiplier:.2f}x")
-    print(f"theoretical ceiling as k -> inf = 1/rho = {1 / rho:.2f}x\n")
+    print(f"MEASURED: mean pairwise daily correlation rho = {rho:.3f} "
+          f"(range {off.min():.3f}-{off.max():.3f}, sd {off.std():.3f})")
+    print(f"DERIVED from that rho, not measured: {k}/(1+{k - 1}x{rho:.3f}) = {predicted:.2f}x")
+    print(f"  the 1/rho = {1 / rho:.2f}x ceiling assumes equicorrelation, which the range above "
+          f"shows is only approximate\n")
 
     print(f"{'SPY alone (H1)':<22} d={spy['d_bps']:+6.2f}bps  MDE80={spy['mde80_bps']:6.2f}bps  p_t={spy['p_ttest']:.4f}")
     print(f"{'pooled EW (H1b)':<22} d={r['d_bps']:+6.2f}bps  MDE80={r['mde80_bps']:6.2f}bps  "
           f"p_t={r['p_ttest']:.4f}  p_boot={r['p_boot']:.4f}")
     gain = spy["mde80_bps"] / r["mde80_bps"]
-    print(f"\nMDE improved {gain:.2f}x (equivalent to {gain ** 2:.2f}x the sample size)")
+    word = "improved" if gain > 1 else "WORSENED"
+    print(f"\nMEASURED effective multiplier: MDE {word} {gain:.2f}x "
+          f"(equivalent to {gain ** 2:.2f}x the sample size)")
+    print(f"  note: {gain:.2f}x is the empirical answer; the {predicted:.2f}x above is what the "
+          f"equicorrelation formula predicts and is NOT a measurement")
 
     killed = r["mde80_bps"] > TARGET_MDE_BPS
     v = "KILLED" if killed else "CONFIRMED"
@@ -73,10 +90,15 @@ def main():
           f"~{yrs_needed:.0f} years of this panel.")
 
     (HERE / "results_h1b.json").write_text(json.dumps(
-        {"verdict": v, "why": why, "tickers": TICKERS, "rho": rho,
-         "effective_multiplier": multiplier, "ceiling": 1 / rho, "note": CEILING_NOTE,
-         "pooled": r, "spy_held_out": spy, "mde_gain": gain,
-         "years_needed_for_target": yrs_needed}, indent=2))
+        {"verdict": v, "why": why, "tickers": TICKERS,
+         "measured": {"rho": rho, "rho_min": float(off.min()), "rho_max": float(off.max()),
+                      "rho_sd": float(off.std()), "effective_multiplier": gain},
+         "formula_derived": {"multiplier": predicted, "ceiling": 1 / rho, "note": CEILING_NOTE},
+         "pooled": r, "spy_held_out": spy,
+         "years_needed_for_target": yrs_needed,
+         "target_caveat": ("TARGET_MDE_BPS is the in-sample point estimate, whose own 95% CI "
+                           "includes zero; the year figures are a ratio of two noisy quantities "
+                           "and are not identified")}, indent=2))
     print("wrote results_h1b.json")
 
 

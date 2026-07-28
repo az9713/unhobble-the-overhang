@@ -27,26 +27,40 @@ Does it still hold in SPY after 2009?
 
 | | difference in mean daily return | one-sided p |
 |---|---|---|
-| In-sample 1993–2009 | +5.77 bps | 0.114 |
-| **Held-out 2010–2026** | **+1.37 bps** | **0.371** (t) / 0.361 (bootstrap) |
+| In-sample 1993–2009 | +5.80 bps | 0.113 |
+| **Held-out 2010–2026** | **+1.37 bps** | **0.371** |
+| Held-out, price-only basis | +2.24 bps | 0.296 |
 
 The pre-registered rule returns **KILLED**. But the honest interpretation is narrower than
 "the effect is gone":
 
 > Over 2010–2026, SPY daily returns are consistent with no turn-of-month effect, and rule out an
-> effect larger than about **9.6 bps/day**. An effect the size the literature reports (5–10 bps/day)
-> sits *below* what this design could reliably detect.
+> effect larger than about **9.6 bps/day** (10.4 on the price-only basis). An effect the size the
+> literature reports (5–10 bps/day) sits *below* what this design could reliably detect.
 
 The smallest effect detectable at 80% power is **10.38 bps/day**. That number is why the harness
 matters: it is the difference between "we disproved it" and "we couldn't have seen it either
 way," and nothing in the raw p-value tells you which one you got.
 
+The third row exists because adversarial review caught me getting the dividend argument backwards.
+Adjusted close is a *total-return* series — it credits each dividend back on its ex-date — and
+since all 135 ex-dates are non-TOM days, that lifts the non-TOM average and shrinks the measured
+effect by 0.87 bps/day, against my own hypothesis. I had published the opposite claim. The
+pre-registered basis stays primary (switching it after seeing results is the exact manipulation
+pre-registration prevents), but price-only is what Lakonishok & Smidt used, so it is the row that
+compares like with like.
+
 A follow-up hypothesis (H1b) asked whether pooling more markets fixes the power shortfall.
 Pre-registered prediction: no, because equity markets are too correlated. Measured correlation
-came in at **0.795** against a predicted 0.7–0.9, effective sample multiplier **1.21×** against a
-predicted 1.2–1.4×, and pooling seven international ETFs made the detection threshold slightly
-*worse* (11.15 bps/day). Settling the question at this effect size would take about **61 years**
-of daily data. The power ceiling is structural.
+came in at **0.795** against a predicted 0.7–0.9, and pooling seven international ETFs left the
+detection threshold slightly *worse* (11.15 bps/day). The power ceiling is structural.
+
+Two caveats, both from the review. I originally reported the effective sample multiplier as
+"measured 1.21×, predicted 1.2–1.4×" — but 1.21× was computed *from* the correlation via the
+equicorrelation formula, so it was my prediction restated, not a test of it. The genuinely
+measured multiplier is **0.93×**, outside the band I predicted. And "pooling made it worse" is
+weighting-dependent: minimum-variance weights help slightly instead of hurting, by 4–7% against
+the ~1.8× that would be needed. The structural conclusion holds; the sharp phrasing did not.
 
 ## The harness
 
@@ -67,11 +81,26 @@ prediction from a story told afterwards, and it is checkable by anyone.
 were defined in advance with numeric thresholds, so `verdict()` is a lookup, not a judgement call.
 There was no decision left to make once the numbers arrived.
 
+That said, a table with no discretion can still be a badly built table, and mine was. Adversarial
+review showed **two of the four cells were unreachable**: significance required a difference above
+6.87 bps while ATTENUATED simultaneously required one below 2.90 bps, which is impossible for any
+data, and INCONCLUSIVE required my two "independent" tests to disagree when they correlate at
+0.998. `run.py` now prints this reachability audit on every run, because a four-way commitment
+that is really a two-way one is worth knowing about *before* the data arrives, not after.
+
 **Every non-trivial function has a check that fails if it breaks.** This is not ceremony. The
 self-check caught a real defect before any data was seen: the last month of the series is
 incomplete, so its final trading day was being labelled a month-end purely because the file
 ended there. It also verifies the one-sided test returns p ≈ 1 rather than p ≈ 0 on a planted
 *negative* effect — an inverted sign there would silently convert any effect into a finding.
+
+It did not catch the same bug at the *other* end. Fixing the end of the series left an identical
+defect live at the start: the code trimmed partial months, then differenced, then dropped the
+resulting empty row — which deleted the first surviving month's opening day and made *that* month
+partial. So 1993-02-04 was labelled a turn-of-month day when it is that month's fourth trading
+day. The adversarial reviewer found it; the fix is to difference before trimming, and the
+self-check now asserts the first surviving month is complete. Worth one day in 8,410, and worth
+more than that as a correction to the paragraph above.
 
 **The test was checked against itself.** `python run.py calibrate` rotates the turn-of-month
 labels to random offsets, which makes the null true by construction while leaving the real return
@@ -90,17 +119,30 @@ quietly dropped.
 
 ## On the adversarial review
 
-An adversarial reviewer subagent was dispatched with instructions to refute rather than validate,
-and it worked the data-soundness angle — it fetched SPY's raw unadjusted closes and its full
-dividend history, which is the right instinct, since a price series drops by the dividend on the
-ex-dividend date. It never returned a written report.
+A reviewer subagent was dispatched with instructions to refute rather than validate, and told that
+a review concluding "looks good" is a failed review. It returned six findings that landed and
+seven attacks that failed. Every finding was independently reproduced before being accepted; the
+full list, including the failures, is in `ORACLE.md` addendum 2.
 
-So the adversarial pass here is **partly self-administered**, which is a genuine weakness and is
-recorded rather than papered over. The attacks were run and are listed in `HYPOTHESES.md` — the
-power analysis (H1a), the calibration test (H1a-cal), the dividend check (H1a-div), the negative
-sign-branch assertion in `run.py check`, and the H1b replication on seven markets that never
-touched the discovery asset. A reviewer with no stake in the result would still be worth more
-than an author checking his own work, and that is the honest status of this line.
+It was worth it, and specifically it was worth more than my own checking. I had already run a
+power analysis, a calibration test, a negative-sign-branch assertion, and a seven-market
+replication on data that never touched the discovery asset. The reviewer still found:
+
+- **A published claim of mine that was simply backwards** — the dividend argument above. I had
+  written that the attack "cannot land in either direction". It lands, in one direction, against
+  my own hypothesis, worth 0.87 bps/day.
+- **A live off-by-one at the start of the series**, in the exact class of bug this README had been
+  claiming credit for catching.
+- **That my two "co-primary" tests were one test reported twice.** They correlate at 0.998, and
+  setting the bootstrap's block length to 1 — removing the dependence-handling that was its entire
+  justification — changes the answer by less than Monte Carlo noise.
+- **That two of my four verdict cells were unreachable**, one of them arithmetically impossible.
+- **That "measured 1.21×" in the pooling result was a formula output**, not a measurement. The
+  measured value is 0.93×, outside the band I had predicted and claimed to have hit.
+
+The verdict survived all six. Most of the numbers printed around it did not. That asymmetry —
+robust conclusion, wrong supporting detail — is the specific failure mode a self-administered
+review does not catch, because the author checks the claim he doubts, not the one he is sure of.
 
 ## Reproducing
 
@@ -120,6 +162,14 @@ Requires `numpy`, `pandas`, `scipy`.
 - No transaction costs. The question was "does the pattern exist", not "is it tradeable" — a
   few-basis-point effect would not survive spread and commission anyway.
 - Yahoo adjusted close, taken as given; no independent verification of its dividend and split
-  adjustments.
-- The 61-year figure assumes the effect size and volatility stay put, which over 61 years they
-  would not.
+  adjustments. Separately from that, using a total-return basis at all biases the result — see
+  the dividend correction above.
+- **The 53- and 61-year figures are not identified.** They are benchmarked against the in-sample
+  estimate of 5.77 bps/day, whose own confidence interval includes zero, so they are a ratio of
+  two noisy quantities. They also assume effect size and volatility stay put, which over that
+  horizon they would not. Order of magnitude only.
+- The primary statistic is outlier-dominated. Rank- and sign-based alternatives agree that the
+  effect is not significant (p = 0.170 and 0.114), but they put it closer to the line than
+  p = 0.371 suggests, and the bound inherits the same sensitivity.
+- Cached price data is stable within the analysis window to about 2×10⁻⁶ in returns (CSV float
+  rounding). A refetch changes only the live current trading day, which the boundary trim drops.

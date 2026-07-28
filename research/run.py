@@ -1,7 +1,8 @@
 """Turn-of-month effect in SPY. Protocol is fixed in ORACLE.md — read it first.
 
-    python run.py         run the pre-registered test
-    python run.py check   run the self-check on synthetic data
+    python run.py           run the pre-registered test
+    python run.py check     self-check on synthetic data
+    python run.py calibrate false-positive rate of both tests on real data
 """
 import json
 import sys
@@ -13,7 +14,6 @@ import pandas as pd
 from scipy import stats
 
 HERE = Path(__file__).parent
-CSV = HERE / "spy.csv"
 SPLIT = "2010-01-01"
 N_BOOT = 10_000
 BLOCK = 20
@@ -21,20 +21,26 @@ SEED = 42
 
 
 def fetch(symbol):
-    """Daily adjusted close from Yahoo, cached to <symbol>.csv so reruns are byte-identical."""
+    """Daily close and adjusted close from Yahoo, cached to <symbol>.csv.
+
+    Both bases are stored: adjusted close is a total-return series (dividends added back on
+    the ex-date), raw close is price-only. The difference is not cosmetic here — see
+    ORACLE.md addendum 2.
+    """
     path = HERE / f"{symbol.lower()}.csv"
-    if not path.exists():
-        url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
-               "?period1=0&period2=9999999999&interval=1d&events=div%2Csplit")
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            raw = json.load(r)["chart"]["result"][0]
-        # pre-registered as adjusted close; if Yahoo omits it, stop rather than substitute
-        adj = raw["indicators"]["adjclose"][0]["adjclose"]
-        pd.DataFrame({
-            "date": pd.to_datetime(raw["timestamp"], unit="s", utc=True).tz_convert("America/New_York").date,
-            "adjclose": adj,
-        }).dropna().to_csv(path, index=False)
+    if path.exists() and "close" in pd.read_csv(path, nrows=0).columns:
+        return pd.read_csv(path, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
+    url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+           "?period1=0&period2=9999999999&interval=1d&events=div%2Csplit")
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        raw = json.load(r)["chart"]["result"][0]
+    # both pre-registered as adjusted close; if Yahoo omits either, stop rather than substitute
+    pd.DataFrame({
+        "date": pd.to_datetime(raw["timestamp"], unit="s", utc=True).tz_convert("America/New_York").date,
+        "close": raw["indicators"]["quote"][0]["close"],
+        "adjclose": raw["indicators"]["adjclose"][0]["adjclose"],
+    }).dropna().to_csv(path, index=False)
     return pd.read_csv(path, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
 
 
@@ -43,25 +49,33 @@ def trim_partial_months(df):
 
     The series starts and ends mid-month, so in those months "first 3 trading days" and
     "last trading day" would be artifacts of where the data happens to begin and end rather
-    than real month boundaries. See ORACLE.md addendum 1. Costs ~40 of ~8400 days.
+    than real month boundaries. See ORACLE.md addendum 1.
+
+    Also removes the live, still-moving current trading day, which is the only part of a
+    Yahoo pull that changes between refetches.
     """
     month = df["date"].dt.to_period("M")
     return df[(month > month.iloc[0]) & (month < month.iloc[-1])].reset_index(drop=True)
 
 
-def load():
-    """SPY daily returns — the H1 dataset."""
-    df = trim_partial_months(fetch("SPY"))
-    df["ret"] = df["adjclose"].pct_change()
-    return df.dropna(subset=["ret"]).reset_index(drop=True)
+def load(basis="adjclose"):
+    """SPY daily returns.
+
+    Order matters: difference FIRST, then trim. Doing it the other way drops the first
+    surviving month's opening day (its return needs the prior month's last close), which
+    leaves that month partial and shifts its TOM labels by one day. See ORACLE.md addendum 2,
+    finding 4 — this was a live bug until the adversarial review caught it.
+    """
+    df = fetch("SPY")
+    df["ret"] = df[basis].pct_change()
+    return trim_partial_months(df).dropna(subset=["ret"]).reset_index(drop=True)
 
 
 def tom_mask(dates, first=3, last=1):
     """[-last, +first]: the last `last` trading days of a month and first `first` of the next.
 
-    Assumes every month in `dates` is complete — load() guarantees this by trimming the
-    partial boundary months. Callers must label the full series once and slice afterwards,
-    never label a slice, or the slice's edge months get the same artifact.
+    Every month in `dates` must be complete. Label the FULL series once and slice afterwards;
+    labelling a slice gives the slice's edge months the same artifact the trim exists to remove.
     """
     month = pd.PeriodIndex(dates, freq="M")
     pos = month.to_series().groupby(month)
@@ -73,6 +87,12 @@ def tom_mask(dates, first=3, last=1):
 def diff(ret, mask):
     """Mean daily return on TOM days minus mean on all other days."""
     return ret[mask].mean() - ret[~mask].mean()
+
+
+def se_diff(ret, mask):
+    """Standard error of the difference in means (Welch, unpooled)."""
+    a, b = ret[mask], ret[~mask]
+    return float(np.sqrt(a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b)))
 
 
 def sb_index(n, L, rng):
@@ -87,24 +107,22 @@ def sb_index(n, L, rng):
     return ((np.repeat(starts, lens) + offs) % n)[:n]
 
 
-def bootstrap_p(ret, mask, n_boot=N_BOOT, seed=SEED):
+def bootstrap_p(ret, mask, n_boot=N_BOOT, seed=SEED, block=BLOCK):
     """One-sided p under a null of no calendar effect, preserving serial dependence.
 
-    Resamples the return series in blocks while holding the TOM calendar labels fixed, so
-    volatility clustering and autocorrelation survive into the null but the alignment
-    between returns and the calendar does not.
+    Resamples the return series in blocks while holding the TOM calendar labels fixed.
+
+    Caveat established after the fact (ORACLE.md addendum 2, finding 2): the block length
+    barely moves the answer. At L=1 — pure iid resampling, no dependence preserved at all —
+    p changes by less than Monte Carlo error. The statistic is a difference of means over
+    thousands of days, so the CLT flattens the dependence this was meant to capture. It is a
+    near-duplicate of the t-test, not an independent second opinion.
     """
     rng = np.random.default_rng(seed)
     observed = diff(ret, mask)
     n = len(ret)
-    null = np.array([diff(ret[sb_index(n, BLOCK, rng)], mask) for _ in range(n_boot)])
+    null = np.array([diff(ret[sb_index(n, block, rng)], mask) for _ in range(n_boot)])
     return float((null >= observed).mean())
-
-
-def se_diff(ret, mask):
-    """Standard error of the difference in means (Welch, unpooled)."""
-    a, b = ret[mask], ret[~mask]
-    return float(np.sqrt(a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b)))
 
 
 def test(df, label, col="tom3", boot=True):
@@ -113,7 +131,7 @@ def test(df, label, col="tom3", boot=True):
     res = stats.ttest_ind(ret[mask], ret[~mask], equal_var=False)
     t, p_two = float(res.statistic), float(res.pvalue)
     p_t = p_two / 2 if t > 0 else 1 - p_two / 2          # one-sided, TOM > non-TOM
-    se = se_diff(ret, mask)
+    se, d = se_diff(ret, mask), diff(ret, mask)
     # Minimum detectable effect: smallest true d this design would reject H0 for, 80% of the
     # time, at one-sided alpha=0.05. A null result above this is evidence of absence; a null
     # result below it is only absence of evidence.
@@ -121,13 +139,48 @@ def test(df, label, col="tom3", boot=True):
     out = {"label": label, "n_days": int(len(ret)), "n_tom": int(mask.sum()),
            "tom_mean_bps": float(ret[mask].mean() * 1e4),
            "other_mean_bps": float(ret[~mask].mean() * 1e4),
-           "d_bps": float(diff(ret, mask) * 1e4), "t": t, "p_ttest": p_t,
+           "d_bps": float(d * 1e4), "t": t, "p_ttest": p_t,
            "se_bps": se * 1e4, "mde80_bps": float(mde * 1e4),
-           "ci95_bps": [float((diff(ret, mask) - 1.96 * se) * 1e4),
-                        float((diff(ret, mask) + 1.96 * se) * 1e4)]}
+           "ci95_bps": [float((d - 1.96 * se) * 1e4), float((d + 1.96 * se) * 1e4)]}
     if boot:
         out["p_boot"] = bootstrap_p(ret, mask)
     return out
+
+
+def robust_tests(df, col="tom3"):
+    """Outlier-resistant alternatives to the difference in means.
+
+    The primary statistic is a mean, so a handful of extreme days dominate it (the held-out
+    window contains a -10.94% and a +10.50% day). These aggregate to one difference per month
+    and then ask the question in ways single days cannot swamp. Reported as secondaries — they
+    were not pre-registered and cannot move the verdict.
+    """
+    g = df.groupby(df["date"].dt.to_period("M"))
+    mon = g.apply(lambda x: diff(x["ret"].to_numpy(), x[col].to_numpy()),
+                  include_groups=False).dropna()
+    npos = int((mon > 0).sum())
+    return {"n_months": int(len(mon)),
+            "wilcoxon_p": float(stats.wilcoxon(mon, alternative="greater").pvalue),
+            "sign_test_pos": npos,
+            "sign_test_p": float(stats.binomtest(npos, len(mon), 0.5, alternative="greater").pvalue),
+            "trimmed_mean_bps": {f"{t}%": float(stats.trim_mean(mon, t / 100) * 1e4)
+                                 for t in (0, 5, 10, 20)}}
+
+
+def reachability(ins, held):
+    """Which cells of the pre-registered verdict table could actually have been reached?
+
+    Discovered after the fact by the adversarial review. Significance needs d above
+    1.645 x SE; ATTENUATED additionally needs d below half the in-sample effect. When the
+    first threshold exceeds the second the two conditions are disjoint and that cell is
+    unreachable for any possible data — the table advertised four outcomes and offered two.
+    """
+    thresh = 1.645 * held["se_bps"]
+    att_ceiling = 0.5 * ins["d_bps"]
+    return {"significance_threshold_bps": float(thresh),
+            "attenuated_ceiling_bps": float(att_ceiling),
+            "attenuated_reachable": bool(thresh < att_ceiling),
+            "confirmed_needed_pct_of_insample": float(thresh / ins["d_bps"] * 100)}
 
 
 def verdict(ins, held):
@@ -152,26 +205,50 @@ def label_all(df):
 
 def main():
     df = label_all(load())
-    ins = df[df["date"] < SPLIT]
-    held = df[df["date"] >= SPLIT]
-    print(f"SPY {df['date'].min().date()} -> {df['date'].max().date()}  ({len(df)} trading days)\n")
+    ins, held = df[df["date"] < SPLIT], df[df["date"] >= SPLIT]
+    print(f"SPY {df['date'].min().date()} -> {df['date'].max().date()}  ({len(df)} trading days)")
+    print("primary basis: adjusted close, as pre-registered\n")
 
     r_ins = test(ins, "in-sample 1993-2009", boot=False)
     r_held = test(held, "HELD-OUT 2010+")
     v, why = verdict(r_ins, r_held)
-
     for r in (r_ins, r_held):
         print(f"{r['label']:<22} n={r['n_days']:>5}  TOM={r['tom_mean_bps']:+7.2f}bps  "
               f"other={r['other_mean_bps']:+7.2f}bps  d={r['d_bps']:+7.2f}bps  "
               f"p_t={r['p_ttest']:.4f}" + (f"  p_boot={r['p_boot']:.4f}" if "p_boot" in r else ""))
     print(f"\n>>> VERDICT: {v} — {why}\n")
 
-    # How much absence of evidence is evidence of absence?
     print(f"Power: held-out 95% CI on d = [{r_held['ci95_bps'][0]:+.2f}, {r_held['ci95_bps'][1]:+.2f}] bps/day; "
           f"smallest effect detectable at 80% power = {r_held['mde80_bps']:.2f} bps/day.")
-    print(f"       So the data rule out a true effect above ~{r_held['ci95_bps'][1]:.1f} bps/day "
-          f"({r_held['ci95_bps'][1] * 252 / 100:.1f}% a year if it applied to every day), "
-          f"not every effect.\n")
+    print(f"       Rules out a true effect above ~{r_held['ci95_bps'][1]:.1f} bps/day, not every effect.\n")
+
+    # Declared secondary basis. Adjusted close is a total-return series, so it credits the
+    # dividend back on the ex-date; every ex-date is non-TOM, so it lifts the non-TOM mean and
+    # shrinks d. Lakonishok & Smidt used a price-only index, making that the comparable basis.
+    po = label_all(load(basis="close"))
+    p_ins = test(po[po["date"] < SPLIT], "in-sample price-only", boot=False)
+    p_held = test(po[po["date"] >= SPLIT], "HELD-OUT price-only")
+    print("Dividend basis (secondary — the pre-registered primary above stands):")
+    print(f"  price-only held-out  d={p_held['d_bps']:+7.2f}bps  p_t={p_held['p_ttest']:.4f}  "
+          f"CI=[{p_held['ci95_bps'][0]:+.2f}, {p_held['ci95_bps'][1]:+.2f}]")
+    print(f"  price-only in-sample d={p_ins['d_bps']:+7.2f}bps  p_t={p_ins['p_ttest']:.4f}")
+    print(f"  --> total-return basis understates d by {p_held['d_bps'] - r_held['d_bps']:.2f} bps/day, "
+          f"against H1. Verdict unchanged.\n")
+
+    rch = reachability(r_ins, r_held)
+    print("Verdict-table reachability (audit of my own pre-registration):")
+    print(f"  significance needed d > {rch['significance_threshold_bps']:.2f} bps; "
+          f"ATTENUATED also needed d < {rch['attenuated_ceiling_bps']:.2f} bps -> "
+          f"{'reachable' if rch['attenuated_reachable'] else 'DISJOINT, unreachable'}")
+    print(f"  CONFIRMED needed d >= {rch['confirmed_needed_pct_of_insample']:.0f}% of the "
+          f"in-sample effect it measured decay from\n")
+
+    rb = robust_tests(held)
+    print(f"Outlier-robust secondaries ({rb['n_months']} monthly differences):")
+    print(f"  Wilcoxon signed-rank p = {rb['wilcoxon_p']:.4f}    "
+          f"sign test {rb['sign_test_pos']}/{rb['n_months']} positive, p = {rb['sign_test_p']:.4f}")
+    print("  trimmed means: " + "  ".join(f"{k}={x:+.2f}bps" for k, x in rb["trimmed_mean_bps"].items()))
+    print("  (all still > 0.05, so KILLED survives; but p=0.371 is not a tight summary)\n")
 
     print("Robustness (characterizes the verdict above; cannot overturn it):")
     rob = [test(held, "window [-1,+2]", col="tom2"), test(held, "window [-1,+4]", col="tom4"),
@@ -182,7 +259,7 @@ def main():
               f"p_t={r['p_ttest']:.4f}  p_boot={r['p_boot']:.4f}")
 
     per = (held.groupby(held["date"].dt.month)
-               .apply(lambda g: (g.ret[g.tom3].mean() - g.ret[~g.tom3].mean()) * 1e4,
+               .apply(lambda g: diff(g["ret"].to_numpy(), g["tom3"].to_numpy()) * 1e4,
                       include_groups=False))
     print("\n  per-calendar-month d (bps), held-out:")
     print("   " + "  ".join(f"{m:>2}:{x:+6.1f}" for m, x in per.items()))
@@ -191,6 +268,9 @@ def main():
 
     (HERE / "results.json").write_text(json.dumps(
         {"verdict": v, "why": why, "in_sample": r_ins, "held_out": r_held, "robustness": rob,
+         "price_only_basis": {"in_sample": p_ins, "held_out": p_held,
+                              "bias_bps": p_held["d_bps"] - r_held["d_bps"]},
+         "reachability": rch, "robust_tests": rb,
          "per_month_d_bps": {int(k): float(x) for k, x in per.items()},
          "data_range": [str(df["date"].min().date()), str(df["date"].max().date())]}, indent=2))
     print("\nwrote results.json")
@@ -207,6 +287,12 @@ def check():
     mid = list(d).index(pd.Timestamp("2020-01-15"))
     assert not m[mid], "mid-month day flagged as TOM"
     assert tom_mask(d, first=2).sum() == 9 < m.sum() < tom_mask(d, first=4).sum() == 15
+
+    # Labelling a SLICE must differ from labelling the full series and slicing after. This is
+    # the trap pooling.py fell into; assert the difference is real so nobody "simplifies" to it.
+    full = tom_mask(d)[10:]
+    sliced = tom_mask(d[10:])
+    assert not np.array_equal(full, sliced), "slice-labelling should differ — guard is dead"
 
     rng = np.random.default_rng(0)
     idx = sb_index(4000, 20, rng)
@@ -231,11 +317,8 @@ def check():
     neg = label_all(pd.DataFrame({"date": dates}))
     neg["ret"] = rng.normal(0, 0.01, n) - neg["tom3"] * 0.004
     rn = test(neg, "planted -40bps")
-    assert rn["d_bps"] < -30, rn["d_bps"]
-    assert rn["p_ttest"] > 0.99 and rn["p_boot"] > 0.99, rn
+    assert rn["d_bps"] < -30 and rn["p_ttest"] > 0.99 and rn["p_boot"] > 0.99, rn
     assert verdict({"d_bps": 10.0}, rn)[0] == "KILLED"
-
-    # CI must bracket the point estimate, and MDE must be positive and scale with noise
     assert rn["ci95_bps"][0] < rn["d_bps"] < rn["ci95_bps"][1], rn
     assert r["mde80_bps"] > 0 and r0["mde80_bps"] > 0
 
@@ -243,6 +326,16 @@ def check():
     assert verdict({"d_bps": 10.0}, {"p_ttest": 0.01, "p_boot": 0.2, "d_bps": 9.0})[0] == "INCONCLUSIVE"
     assert verdict({"d_bps": 10.0}, {"p_ttest": 0.01, "p_boot": 0.01, "d_bps": 2.0})[0] == "ATTENUATED"
     assert verdict({"d_bps": 10.0}, {"p_ttest": 0.01, "p_boot": 0.01, "d_bps": 9.0})[0] == "CONFIRMED"
+
+    # Reachability audit must flag a disjoint table, and accept a coherent one.
+    assert not reachability({"d_bps": 5.77}, {"se_bps": 4.18})["attenuated_reachable"]
+    assert reachability({"d_bps": 100.0}, {"se_bps": 4.18})["attenuated_reachable"]
+
+    # The real series must keep its first surviving month complete — the finding-4 regression.
+    real = load()
+    first = real[real["date"].dt.to_period("M") == real["date"].dt.to_period("M").iloc[0]]
+    assert first["date"].iloc[0].day <= 3, \
+        f"first surviving month starts on day {first['date'].iloc[0].day} — partial month again"
     print("self-check passed")
 
 
@@ -252,9 +345,7 @@ def calibrate(n_trials=200, n_boot=1000):
     Rotating the TOM label vector by a random offset makes the null true by construction —
     the labels no longer align with the calendar — while leaving the return series itself
     completely untouched, fat tails and volatility clustering included. A test that is
-    correctly calibrated should reject at 5% and no more. If it rejects more often, every
-    p-value reported by this study is too small and the KILLED verdict is worth less than
-    it looks.
+    correctly calibrated should reject at 5% and no more.
     """
     df = label_all(load())
     held = df[df["date"] >= SPLIT]
@@ -277,6 +368,12 @@ def calibrate(n_trials=200, n_boot=1000):
     ks = stats.kstest(p_b, "uniform")
     print(f"  bootstrap p-values vs uniform: KS={ks.statistic:.3f}, p={ks.pvalue:.3f} "
           f"({'consistent with uniform' if ks.pvalue > 0.05 else 'NOT uniform — miscalibrated'})")
+
+    # Does the block length matter at all? If p is flat in L, the bootstrap is not buying the
+    # dependence-robustness ORACLE.md claimed for it.
+    print("\nsensitivity of p_boot to block length (held-out, true labels):")
+    for L in (1, 2, 5, 10, 20, 40, 60, 120):
+        print(f"  L={L:>3}  p_boot={bootstrap_p(ret, mask, n_boot=4000, block=L):.4f}")
 
 
 if __name__ == "__main__":

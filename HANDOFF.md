@@ -3,21 +3,14 @@
 **Read this first each new session.** There is no `CLAUDE.md` in this repo; the only
 standing conventions are the ones in the "How to work" section at the bottom.
 
-## Push status — resolved, everything is published
+## Current state (as of 2026-07-28, remote `35ca380`)
 
-The user approved the push on 2026-07-28. All work is on `origin/main`; local and remote
-matched at `a6540f7` immediately after, verified by `git ls-remote` rather than by a clean
-exit code. Nothing is waiting.
+Everything is committed and pushed to `main` on
+`github.com/az9713/unhobble-the-overhang`. Local and remote both at `35ca380`, verified
+with `git ls-remote` rather than a clean exit code. Nothing is waiting on anyone.
 
-The four source files `cc1_boris.txt`, `cc2_boris.txt`,
-`summary-06-boris-cherny-claude-code-yc.md` and `transcript.txt` remain **deliberately
-untracked** — they were never part of what this repo publishes. Leave them that way.
-
-## Current state
-
-**Task 1 — the HTML page. DONE and live, pushed.**
-- `github.com/az9713/unhobble-the-overhang` — `claude_product_overhang_matrix.html`,
-  `README.md`, `screenshot.png`, all at remote `05ab281`.
+**Task 1 — the HTML page. DONE and live.**
+- `claude_product_overhang_matrix.html`, `README.md`, `screenshot.png`.
 - Live at https://az9713.github.io/unhobble-the-overhang/claude_product_overhang_matrix.html
   (GitHub Pages on `main`, verified HTTP 200). README embeds the screenshot as a clickable
   link to it. Repo About box has a description and the homepage link set.
@@ -37,23 +30,51 @@ Two adversarial review passes by a subagent found nine real problems, all fixed:
   all three self-check assertions passed on deliberately broken code, and two of my own
   documents contradicted each other with the flattering version in the wrong file.
 
-Working tree clean apart from four deliberately-untracked source files: `cc1_boris.txt`,
-`cc2_boris.txt`, `summary-06-boris-cherny-claude-code-yc.md`, `transcript.txt`.
+Working tree is clean apart from deliberately-untracked local source material:
+`.ignore/` (holds `cc1_boris.txt`, `cc2_boris.txt`, `cc3_boris.txt`, `cc5_boris.txt`),
+`summary-06-boris-cherny-claude-code-yc.md`, and `transcript.txt`. These were never part of
+what this repo publishes. **Leave them untracked; never `git add -A` here** — doing so once
+swept all of them in and needed an amend to undo.
 
 ## Next task
 
-**There is no outstanding work.** Both tasks are complete and published, and the review is
-closed with nothing pending on either side.
+**Task 3 — unhobble a second overhang: visual regression / UI repair.** Recommended and
+explained to the user on 2026-07-28; **not started, no files written, no approval to build
+yet.** Confirm before beginning.
 
-If the user wants to continue rather than start something new, the honest next steps are:
-- **A second overhang.** The matrix ranks five Tier-1 candidates; #1 (enterprise back-office
-  operations) ranks higher commercially but needs ERP access this machine doesn't have.
-  Runner-up that *is* buildable locally: visual regression / UI repair.
-- **Settle the TOM question properly.** `research/HYPOTHESES.md` node H1b establishes the
-  power ceiling is structural — daily index data cannot resolve a 5–10 bps/day effect in a
-  16-year window. A design that could would need intraday data or a lower-variance
-  estimator, not more correlated markets. That is a genuinely new pre-registration, not an
-  extension of the existing one.
+*Why this one.* The research project's real lesson was that a harness works because of its
+*oracle* — a cheap automatic check telling the model whether it just made things better or
+worse. For UI work that oracle is a screenshot diff, and it already exists. The loop closes
+locally: change CSS → re-render → the diff shrinks or it doesn't → try again. Chrome is
+already wired up through the browser tools, so no network fetch per iteration (contrast the
+research loop, which cost a fetch plus a ~30s bootstrap).
+
+*Why it's a real overhang.* Percy, Chromatic and BackstopJS all *detect* visual regressions,
+then stop and hand a human a red diff. Detection is solved; repair is not. That is exactly
+the hobble shape from the talk — the tool can only report, while the model underneath could
+read the diff, find the offending rule and fix it.
+
+*Why not the alternatives.* Matrix #1 (enterprise back-office) ranks higher commercially but
+needs ERP access this machine doesn't have, so it isn't buildable here. Continuing the
+trading work is worse: `research/HYPOTHESES.md` node H1b already established the power
+ceiling is **structural** — daily index data cannot resolve a 5–10 bps/day effect in a
+16-year window (~61 years needed). Another pass on the same data yields another null by
+arithmetic, not by discovery. Settling it properly needs intraday data or a lower-variance
+estimator — a genuinely new pre-registration, not an extension of the existing one.
+
+*Shape.* ~10 pages with seeded CSS faults (overflow, z-index, flex collapse, contrast
+failure); reference PNGs **committed before the repair agent exists**; a pixel-diff scorer; a
+repair loop capped at N attempts; a scoreboard reporting fixed / unchanged / made-worse.
+
+*The pre-registration discipline carries over, renamed.* Commit the broken page and its
+correct reference screenshot before the repair agent runs, so nobody can claim the target was
+retrofitted to whatever the model produced. And carry over the mutation habit: hand the agent
+a page that is **already correct** and confirm it changes nothing. A repair harness that
+always finds something to fix is decorative in exactly the way those three assertions were.
+
+*Known risk to handle up front.* Pixel diffs are noisy across font rendering and
+antialiasing. Calibrate the scorer's tolerance threshold on unmodified pages **before** any
+repair runs, or the noise floor gets reported as success.
 
 If the user asks for something else, that takes precedence.
 

@@ -1,0 +1,1567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Product Overhangs: The Next Claude Code</title>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --text: #17191d;
+  --muted: #656c78;
+  --border: #dfe3e8;
+  --accent: #2c5cff;
+  --accent-2: #1539a6;
+  --accent-soft: #eaf0ff;
+  --code: #111827;
+  --shadow: 0 14px 42px rgba(19, 28, 45, .08);
+  --radius: 16px;
+  --max: 1500px;
+}
+html[data-theme="dark"] {
+  --bg: #0d1117;
+  --surface: #151b23;
+  --surface-2: #1d2530;
+  --text: #edf1f7;
+  --muted: #a8b2c1;
+  --border: #2c3643;
+  --accent: #79a2ff;
+  --accent-2: #a8c0ff;
+  --accent-soft: #1c2b51;
+  --code: #0a0e14;
+  --shadow: 0 18px 60px rgba(0,0,0,.3);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.62;
+}
+button, input { font: inherit; }
+a { color: var(--accent-2); }
+.app { max-width: var(--max); margin: 0 auto; min-height: 100vh; }
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; gap: 18px;
+  min-height: 72px; padding: 12px 22px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+}
+.brand { min-width: 260px; }
+.brand-title { font-weight: 760; letter-spacing: -.02em; font-size: 17px; }
+.brand-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.toolbar { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.search-wrap { position: relative; }
+.search-wrap input {
+  width: min(360px, 32vw); height: 42px; padding: 0 38px 0 14px;
+  border: 1px solid var(--border); border-radius: 11px;
+  background: var(--surface); color: var(--text); outline: none;
+}
+.search-wrap input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+.search-icon { position: absolute; right: 12px; top: 10px; color: var(--muted); }
+.icon-button {
+  height: 42px; min-width: 42px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 11px;
+  background: var(--surface); color: var(--text); cursor: pointer;
+}
+.icon-button:hover { border-color: var(--accent); }
+.shell { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: calc(100vh - 72px); }
+.sidebar {
+  position: sticky; top: 72px; height: calc(100vh - 72px);
+  padding: 20px 14px 28px; overflow-y: auto;
+  border-right: 1px solid var(--border); background: var(--surface);
+}
+.sidebar-label { padding: 3px 12px 12px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; font-weight: 720; }
+.tab-list { display: flex; flex-direction: column; gap: 5px; }
+.tab-button {
+  display: grid; grid-template-columns: 30px 1fr; align-items: center; text-align: left;
+  width: 100%; padding: 10px 11px; border: 1px solid transparent; border-radius: 10px;
+  background: transparent; color: var(--muted); cursor: pointer; line-height: 1.25;
+  font-size: 13px; font-weight: 650;
+}
+.tab-button:hover { background: var(--surface-2); color: var(--text); }
+.tab-button.active { background: var(--accent-soft); color: var(--accent-2); border-color: color-mix(in srgb, var(--accent) 25%, var(--border)); }
+.tab-index { font-variant-numeric: tabular-nums; font-size: 10px; opacity: .62; }
+.sidebar-foot { margin: 22px 10px 0; padding-top: 18px; border-top: 1px solid var(--border); color: var(--muted); font-size: 11px; }
+.main { min-width: 0; padding: clamp(24px, 4vw, 60px); }
+.tab-panel { display: none; max-width: 1120px; margin: 0 auto; animation: fade .18s ease-out; }
+.tab-panel.active { display: block; }
+@keyframes fade { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.section-header { border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 30px; }
+.section-kicker { margin: 0 0 8px; color: var(--accent-2); font-size: 12px; font-weight: 780; letter-spacing: .11em; text-transform: uppercase; }
+h1 { margin: 0; font-size: clamp(30px, 4.4vw, 54px); line-height: 1.06; letter-spacing: -.045em; max-width: 900px; }
+h2 { margin: 46px 0 15px; font-size: clamp(22px, 2.4vw, 31px); line-height: 1.2; letter-spacing: -.028em; }
+h3 { margin: 34px 0 10px; font-size: 20px; line-height: 1.25; letter-spacing: -.015em; }
+p { margin: 0 0 18px; }
+ul, ol { padding-left: 24px; margin: 0 0 22px; }
+li { margin: 5px 0; }
+strong { font-weight: 760; }
+.prose { font-size: 16px; }
+.prose > p:first-child { font-size: 19px; line-height: 1.55; color: color-mix(in srgb, var(--text) 92%, var(--muted)); }
+.table-wrap { overflow-x: auto; margin: 24px 0 32px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
+table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+th { position: sticky; top: 0; z-index: 1; text-align: left; background: var(--surface-2); color: var(--text); font-size: 11px; text-transform: uppercase; letter-spacing: .055em; }
+th, td { padding: 13px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: color-mix(in srgb, var(--accent-soft) 52%, transparent); }
+.callout {
+  margin: 24px 0; padding: 20px 22px; border: 1px solid var(--border); border-left: 4px solid var(--accent);
+  background: var(--surface); border-radius: 0 var(--radius) var(--radius) 0; box-shadow: var(--shadow);
+}
+.callout.strong { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 36%, var(--border)); }
+.equation, .process {
+  margin: 24px 0; padding: 18px 20px; text-align: center; overflow-x: auto;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--code); color: #eef3ff;
+  font: 650 15px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.prompt-example {
+  margin: 22px 0; padding: 18px 20px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font: 14px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.cite { display: inline-block; font-size: 11px; text-decoration: none; vertical-align: 1px; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); }
+.source-card { margin: 20px 0; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); scroll-margin-top: 100px; }
+code { background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; }
+mark { background: #ffe680; color: #17191d; border-radius: 2px; padding: 0 1px; }
+.search-status { display: none; position: fixed; right: 20px; bottom: 20px; z-index: 50; padding: 10px 14px; border-radius: 10px; background: var(--text); color: var(--bg); box-shadow: var(--shadow); font-size: 12px; }
+.search-status.show { display: block; }
+.mobile-tabs { display: none; }
+@media (max-width: 900px) {
+  .topbar { flex-wrap: wrap; gap: 9px; padding: 10px 14px; }
+  .brand { min-width: 0; flex: 1; }
+  .brand-sub { display: none; }
+  .toolbar { width: 100%; margin-left: 0; }
+  .search-wrap { flex: 1; }
+  .search-wrap input { width: 100%; }
+  .shell { display: block; }
+  .sidebar { display: none; }
+  .mobile-tabs { display: flex; position: sticky; top: 112px; z-index: 20; overflow-x: auto; gap: 6px; padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--surface); scrollbar-width: thin; }
+  .mobile-tabs .tab-button { width: auto; min-width: max-content; grid-template-columns: 24px 1fr; border: 1px solid var(--border); }
+  .main { padding: 28px 16px 54px; }
+  .section-header { padding-bottom: 20px; margin-bottom: 24px; }
+  .prose { font-size: 15px; }
+}
+@media (max-width: 520px) {
+  .topbar { min-height: 104px; }
+  .mobile-tabs { top: 104px; }
+  .brand-title { font-size: 15px; }
+  .icon-button .label { display: none; }
+  h1 { font-size: 34px; }
+  .callout, .prompt-example { padding: 16px; }
+}
+@media print {
+  :root { --bg: #fff; --surface: #fff; --text: #000; --muted: #444; --border: #ccc; --accent-soft: #f2f2f2; }
+  .topbar, .sidebar, .mobile-tabs, .search-status { display: none !important; }
+  .shell { display: block; } .main { padding: 0; }
+  .tab-panel { display: block !important; max-width: none; page-break-before: always; animation: none; }
+  .tab-panel:first-child { page-break-before: auto; }
+  .table-wrap { overflow: visible; box-shadow: none; }
+  table { min-width: 0; font-size: 9px; }
+  th, td { padding: 7px; }
+  a { color: #000; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">Product Overhangs: The Next Claude Code</div>
+      <div class="brand-sub">Fable 5 / Opus 5 opportunity matrix · 13 major sections</div>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Search the full analysis…" aria-label="Search the full analysis">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+      </div>
+      <button class="icon-button" id="themeToggle" type="button" title="Toggle color theme"><span aria-hidden="true">◐</span> <span class="label">Theme</span></button>
+      <button class="icon-button" id="printButton" type="button" title="Print or save as PDF"><span aria-hidden="true">↗</span> <span class="label">Print</span></button>
+    </div>
+  </header>
+  <div class="mobile-tabs" role="tablist" aria-label="Analysis sections"><button class="tab-button active" role="tab" aria-selected="true" aria-controls="panel-executive" data-target="executive" tabindex="0"><span class="tab-index">01</span><span>Executive conclusion</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-definition" data-target="definition" tabindex="-1"><span class="tab-index">02</span><span>What is an overhang?</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-overhangs" data-target="overhangs" tabindex="-1"><span class="tab-index">03</span><span>Twelve overhangs</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-models" data-target="models" tabindex="-1"><span class="tab-index">04</span><span>Opus vs. Fable</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-oracle" data-target="oracle" tabindex="-1"><span class="tab-index">05</span><span>Oracle × reversibility</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-matrix" data-target="matrix" tabindex="-1"><span class="tab-index">06</span><span>Exhaustive matrix</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-ranking" data-target="ranking" tabindex="-1"><span class="tab-index">07</span><span>Ranked candidates</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-architecture" data-target="architecture" tabindex="-1"><span class="tab-index">08</span><span>Product architecture</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-anti-patterns" data-target="anti-patterns" tabindex="-1"><span class="tab-index">09</span><span>What not to build</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-protocol" data-target="protocol" tabindex="-1"><span class="tab-index">10</span><span>Discovery protocol</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-limitations" data-target="limitations" tabindex="-1"><span class="tab-index">11</span><span>Limitations</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-synthesis" data-target="synthesis" tabindex="-1"><span class="tab-index">12</span><span>Final synthesis</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-sources" data-target="sources" tabindex="-1"><span class="tab-index">13</span><span>Sources & caveats</span></button></div>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-label">Sections</div>
+      <nav class="tab-list" role="tablist" aria-label="Analysis sections"><button class="tab-button active" role="tab" aria-selected="true" aria-controls="panel-executive" id="tab-executive" data-target="executive" tabindex="0"><span class="tab-index">01</span><span>Executive conclusion</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-definition" id="tab-definition" data-target="definition" tabindex="-1"><span class="tab-index">02</span><span>What is an overhang?</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-overhangs" id="tab-overhangs" data-target="overhangs" tabindex="-1"><span class="tab-index">03</span><span>Twelve overhangs</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-models" id="tab-models" data-target="models" tabindex="-1"><span class="tab-index">04</span><span>Opus vs. Fable</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-oracle" id="tab-oracle" data-target="oracle" tabindex="-1"><span class="tab-index">05</span><span>Oracle × reversibility</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-matrix" id="tab-matrix" data-target="matrix" tabindex="-1"><span class="tab-index">06</span><span>Exhaustive matrix</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-ranking" id="tab-ranking" data-target="ranking" tabindex="-1"><span class="tab-index">07</span><span>Ranked candidates</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-architecture" id="tab-architecture" data-target="architecture" tabindex="-1"><span class="tab-index">08</span><span>Product architecture</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-anti-patterns" id="tab-anti-patterns" data-target="anti-patterns" tabindex="-1"><span class="tab-index">09</span><span>What not to build</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-protocol" id="tab-protocol" data-target="protocol" tabindex="-1"><span class="tab-index">10</span><span>Discovery protocol</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-limitations" id="tab-limitations" data-target="limitations" tabindex="-1"><span class="tab-index">11</span><span>Limitations</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-synthesis" id="tab-synthesis" data-target="synthesis" tabindex="-1"><span class="tab-index">12</span><span>Final synthesis</span></button><button class="tab-button" role="tab" aria-selected="false" aria-controls="panel-sources" id="tab-sources" data-target="sources" tabindex="-1"><span class="tab-index">13</span><span>Sources & caveats</span></button></nav>
+      <div class="sidebar-foot">Keyboard: ↑/↓ or ←/→ between tabs. Press <strong>Ctrl/Cmd + F</strong> for browser search, or use the analysis search above.</div>
+    </aside>
+    <main class="main"><section class="tab-panel active" role="tabpanel" id="panel-executive" aria-labelledby="tab-executive" data-section="executive">
+      <header class="section-header"><p class="section-kicker">Core thesis</p><h1>Executive conclusion</h1></header>
+      <div class="prose"><p>The next Claude Code is unlikely to be another chatbot or a better copilot.</p>
+<p>It will be a <strong>domain execution environment</strong> that gives a frontier model:</p>
+<ol>
+<li>the complete working environment,</li>
+<li>permission to modify it,</li>
+<li>persistent state and memory,</li>
+<li>enough runtime and test-time compute,</li>
+<li>a machine-checkable way to verify progress,</li>
+<li>rollback, permissions, and auditability.</li>
+</ol>
+<p>Claude Code did this for software. The model already had more coding ability than autocomplete and read-only chat exposed; the terminal, filesystem, tests, and write access converted latent capability into economically useful work. <a class="cite" href="#source-transcript">[Transcript]</a></p>
+<div class="callout strong"><strong>Strongest commercial candidate</strong><br>Claude Code for enterprise operations: a persistent agent operating across ERP systems, browsers, email, documents, databases, and internal applications, with transactional authority and reconciliation-based verification.</div>
+
+<div class="callout"><strong>Most Fable-native candidate</strong><br>Claude Code for scientific and engineering research: a persistent laboratory/research operating system that can search, formulate hypotheses, write and run analyses, commission simulations or experiments, interpret results, preserve memory, and continue for days.</div>
+
+<p>The underlying opportunity is not merely “better reasoning.” It is <strong>removing the product constraints that prevent reasoning from becoming verified action</strong>.</p>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-definition" aria-labelledby="tab-definition" data-section="definition">
+      <header class="section-header"><p class="section-kicker">Conceptual model</p><h1>1. What exactly is an overhang?</h1></header>
+      <div class="prose"><p>A useful decomposition is:</p>
+<div class="equation">Realized capability ≈ model intelligence × environment access × action authority × memory × runtime × verification</div>
+
+<p>This is conceptual rather than a literal mathematical identity. If any term is near zero, the apparent capability collapses.</p>
+<ul>
+<li>A model that understands a codebase but cannot write files is hobbled by <strong>authority</strong>.</li>
+<li>A model that can work for days but loses its state every session is hobbled by <strong>memory</strong>.</li>
+<li>A model that can generate a design but cannot run the simulator is hobbled by <strong>environment access</strong>.</li>
+<li>A model that can execute hundreds of steps but cannot tell whether the result is correct is hobbled by <strong>verification</strong>.</li>
+<li>A model that can coordinate many agents but is exposed through a single-turn chat box is hobbled by <strong>orchestration</strong>.</li>
+</ul>
+<p>That is why product overhang is not synonymous with hidden model skill. It is the gap between the model’s latent competence and the <strong>complete closed-loop system required to express it</strong>.</p>
+<p>The transcript defines product overhang as capabilities that exist in the current model but lack a product that can elicit them, while hobbling is the product actively getting in the model’s way. <a class="cite" href="#source-summary">[Summary]</a></p>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-overhangs" aria-labelledby="tab-overhangs" data-section="overhangs">
+      <header class="section-header"><p class="section-kicker">Capability bottlenecks</p><h1>2. The twelve major overhangs around Fable 5 and Opus 5</h1></header>
+      <div class="prose"><table>
+<thead>
+<tr>
+  <th>Overhang</th>
+  <th>What the model may already possess</th>
+  <th>What current products commonly withhold</th>
+  <th>Required unhobbling primitive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Agency overhang</strong></td>
+  <td>Ability to decide and act</td>
+  <td>Read-only chat or suggestions</td>
+  <td>Write, execute, submit, transact</td>
+</tr>
+<tr>
+  <td><strong>Horizon overhang</strong></td>
+  <td>Ability to pursue goals for hours or days</td>
+  <td>Session-oriented interaction</td>
+  <td>Durable jobs, checkpoints, resumability</td>
+</tr>
+<tr>
+  <td><strong>Verification overhang</strong></td>
+  <td>Ability to correct work using feedback</td>
+  <td>No tests, simulators, or outcome signals</td>
+  <td>Domain-specific oracle</td>
+</tr>
+<tr>
+  <td><strong>Memory overhang</strong></td>
+  <td>Ability to learn from prior runs</td>
+  <td>Stateless conversations</td>
+  <td>Persistent structured memory</td>
+</tr>
+<tr>
+  <td><strong>Orchestration overhang</strong></td>
+  <td>Ability to delegate and combine work</td>
+  <td>One-agent UI</td>
+  <td>Parallel and sequential subagents</td>
+</tr>
+<tr>
+  <td><strong>Tool overhang</strong></td>
+  <td>Ability to generalize to unfamiliar tools</td>
+  <td>Small fixed tool palette</td>
+  <td>Tool search and just-in-time loading</td>
+</tr>
+<tr>
+  <td><strong>GUI overhang</strong></td>
+  <td>Ability to operate visual interfaces</td>
+  <td>APIs required for everything</td>
+  <td>Browser/desktop/visual control</td>
+</tr>
+<tr>
+  <td><strong>Context overhang</strong></td>
+  <td>Ability to reason over large organizations</td>
+  <td>Fragmented repositories and systems</td>
+  <td>Unified retrieval and permissions graph</td>
+</tr>
+<tr>
+  <td><strong>Compute overhang</strong></td>
+  <td>Quality improves with more test-time work</td>
+  <td>Fixed short response budgets</td>
+  <td>Adaptive effort and task budgets</td>
+</tr>
+<tr>
+  <td><strong>Authority overhang</strong></td>
+  <td>Ability to complete the workflow</td>
+  <td>Human must perform every final action</td>
+  <td>Scoped credentials and approval gates</td>
+</tr>
+<tr>
+  <td><strong>Organizational overhang</strong></td>
+  <td>Ability to maintain processes continuously</td>
+  <td>Work assigned as isolated tickets</td>
+  <td>Persistent ownership of objectives</td>
+</tr>
+<tr>
+  <td><strong>Safety overhang</strong></td>
+  <td>Greater autonomy may now be technically possible</td>
+  <td>Weak permissions and rollback</td>
+  <td>Sandboxes, policies, audit trails, reversibility</td>
+</tr>
+</tbody>
+</table>
+<p>Anthropic’s platform exposes many of these primitives separately: memory, computer use, programmatic tool calling, tool search, compaction, adaptive effort, and task budgets. The remaining product opportunity is composing them into domain-specific environments with appropriate permissions and verification.</p>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-models" aria-labelledby="tab-models" data-section="models">
+      <header class="section-header"><p class="section-kicker">Model-role matrix</p><h1>3. What Opus 5 and Fable 5 change</h1></header>
+      <div class="prose"><h2>Model-role matrix</h2>
+<table>
+<thead>
+<tr>
+  <th>Dimension</th>
+  <th>Opus 5</th>
+  <th>Fable 5</th>
+  <th>Product implication</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Best default role</strong></td>
+  <td>General high-end enterprise executor</td>
+  <td>Escalation model for hardest unsolved work</td>
+  <td>Route routine agentic work to Opus; escalate difficult cases</td>
+</tr>
+<tr>
+  <td><strong>Task horizon</strong></td>
+  <td>Extended agentic workflows</td>
+  <td>Especially strong on multi-day, highly complex work</td>
+  <td>Products can own objectives rather than answer requests</td>
+</tr>
+<tr>
+  <td><strong>Coding</strong></td>
+  <td>Multi-file features, refactors, reviews, bug discovery</td>
+  <td>Very large migrations and unfamiliar, difficult systems</td>
+  <td>Code modernization becomes an ongoing service</td>
+</tr>
+<tr>
+  <td><strong>Ambiguity</strong></td>
+  <td>Strong with reasonably defined objectives</td>
+  <td>Better fit for open-ended and underspecified problems</td>
+  <td>Shift from task automation toward problem ownership</td>
+</tr>
+<tr>
+  <td><strong>Verification</strong></td>
+  <td>Strong self-correction and code review</td>
+  <td>Greater ability to plan, test and revise over long runs</td>
+  <td>Remove legacy “check yourself repeatedly” scaffolding</td>
+</tr>
+<tr>
+  <td><strong>Multi-agent work</strong></td>
+  <td>Strong writer/verifier and parallel coordination</td>
+  <td>Long-lived parallel subagents and deeper decomposition</td>
+  <td>Agent organizations become a product primitive</td>
+</tr>
+<tr>
+  <td><strong>Vision</strong></td>
+  <td>Charts, documents, diagrams and UI replication</td>
+  <td>Stronger static vision and minimal-harness visual interaction</td>
+  <td>CAD, browser and visual QA become viable</td>
+</tr>
+<tr>
+  <td><strong>Documents/office work</strong></td>
+  <td>Complex spreadsheets and structured decks</td>
+  <td>Harder analytical and document-intensive workflows</td>
+  <td>Back-office execution becomes more credible</td>
+</tr>
+<tr>
+  <td><strong>Memory</strong></td>
+  <td>Long context and agent state</td>
+  <td>Particularly benefits from durable notes and accumulated lessons</td>
+  <td>Persistent domain agents improve over repeated runs</td>
+</tr>
+<tr>
+  <td><strong>Scientific work</strong></td>
+  <td>Analysis and technical reasoning</td>
+  <td>Stronger evidence for hypothesis generation and research workflows</td>
+  <td>Research operating systems become a frontier category</td>
+</tr>
+<tr>
+  <td><strong>Economics</strong></td>
+  <td>$5/M input and $25/M output</td>
+  <td>$10/M input and $50/M output</td>
+  <td>Fable should normally be a sparse escalation layer</td>
+</tr>
+<tr>
+  <td><strong>Primary limitation</strong></td>
+  <td>Can over-delegate or over-verify</td>
+  <td>Cost, safeguards and frontier-capability uncertainty</td>
+  <td>Model routing is part of product design</td>
+</tr>
+</tbody>
+</table>
+<p>Opus 5 emphasizes deep reasoning, long-horizon agentic coding, code review, vision, long-context work, office artifacts and multi-agent coordination. Fable 5 is positioned for the hardest long-running work, including large codebase migrations, vision-only interaction, persistent-memory gains, scientific research, genomics work and protein-design workflows. These are vendor-reported demonstrations rather than independent proof of general reliability.</p>
+<h2>Likely production architecture</h2>
+<p>The economically rational architecture is probably hierarchical:</p>
+<table>
+<thead>
+<tr>
+  <th>Layer</th>
+  <th>Model role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Fable 5</strong></td>
+  <td>Problem framing, novel strategy, difficult diagnosis, failed-case escalation</td>
+</tr>
+<tr>
+  <td><strong>Opus 5</strong></td>
+  <td>Main orchestrator, implementation, review and enterprise execution</td>
+</tr>
+<tr>
+  <td><strong>Sonnet/cheaper models</strong></td>
+  <td>Parallel search, extraction, transformations and routine subtasks</td>
+</tr>
+<tr>
+  <td><strong>Deterministic software</strong></td>
+  <td>Permissions, validation, accounting, simulations, tests and rollback</td>
+</tr>
+</tbody>
+</table>
+<p>This is an inference, not an Anthropic-prescribed architecture. It prevents the common mistake of using the most expensive model for every low-level action.</p>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-oracle" aria-labelledby="tab-oracle" data-section="oracle">
+      <header class="section-header"><p class="section-kicker">Screening framework</p><h1>4. The most important screening rule: oracle versus reversibility</h1></header>
+      <div class="prose"><p>The next Claude Code will probably emerge in the upper-left quadrant:</p>
+<table>
+<thead>
+<tr>
+  <th></th>
+  <th><strong>Reversible action</strong></th>
+  <th><strong>Irreversible action</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Strong oracle</strong></td>
+  <td><strong>Autonomy now:</strong> coding, data pipelines, simulations, reconciliation</td>
+  <td><strong>Autonomy with approval gates:</strong> payments, contracts, production changes</td>
+</tr>
+<tr>
+  <td><strong>Weak oracle</strong></td>
+  <td>Experimentation and human-reviewed creation</td>
+  <td>Avoid broad autonomy</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>strong oracle</strong> is a reliable external determination of whether the work is correct:</p>
+<ul>
+<li>tests,</li>
+<li>reconciled ledgers,</li>
+<li>formal verification,</li>
+<li>simulations,</li>
+<li>accepted filings,</li>
+<li>measured service recovery,</li>
+<li>pixel comparisons,</li>
+<li>laboratory assays,</li>
+<li>contractual rule checks.</li>
+</ul>
+<p>The Bun migration worked because extensive Bun and Node test suites provided an oracle. The Swift rewrite experiment used repeated screenshots and pixel-level comparison. <a class="cite" href="#source-summary">[Summary]</a></p>
+<div class="callout strong">The largest remaining product overhang is increasingly a <strong>verification overhang</strong>, not a prompting overhang.</div>
+
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" data-section="matrix">
+      <header class="section-header"><p class="section-kicker">Opportunity landscape</p><h1>5. Exhaustive product-overhang matrix</h1></header>
+      <div class="prose"><p><strong>Legend</strong></p>
+<ul>
+<li><strong>O</strong> — Opus 5 is probably sufficient for most cases.</li>
+<li><strong>F</strong> — Fable 5 may materially expand the feasible frontier.</li>
+<li><strong>H</strong> — hybrid routing is likely best.</li>
+<li><strong>Now</strong> — technically buildable with current models, though enterprise integration may remain difficult.</li>
+<li><strong>Emerging</strong> — promising but needs better reliability, data or workflow engineering.</li>
+<li><strong>Frontier</strong> — credible research direction, not yet broad deployment.</li>
+</ul>
+<p>The tables below are extrapolations from demonstrated capabilities, not Anthropic’s product roadmap.</p>
+<h2>A. Software, infrastructure and digital systems</h2>
+<table>
+<thead>
+<tr>
+  <th>Product overhang</th>
+  <th>What is currently hobbled</th>
+  <th>Minimal unhobbling product</th>
+  <th>Verification oracle</th>
+  <th>Fit</th>
+  <th>Readiness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Whole-codebase modernization</strong></td>
+  <td>Agents are assigned file-sized edits rather than migration ownership</td>
+  <td>Repository, build system, dependency graph, sandbox, long-lived branch</td>
+  <td>Full tests, differential testing, benchmarks</td>
+  <td>H</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Legacy-language migration</strong></td>
+  <td>Code translators operate function by function</td>
+  <td>Goal-level migration agent with compiler and runtime access</td>
+  <td>Behavioral equivalence and test suites</td>
+  <td>H</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Autonomous feature delivery</strong></td>
+  <td>Coding products stop after generating code</td>
+  <td>Product requirements, repository, staging environment, telemetry</td>
+  <td>Tests, visual checks, acceptance criteria</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Continuous code maintenance</strong></td>
+  <td>Maintenance is ticket-based and episodic</td>
+  <td>Persistent routines owning dead code, flags, tests and abstractions</td>
+  <td>CI, static analysis, code review</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Agentic code review</strong></td>
+  <td>Review tools flag patterns but do not investigate deeply</td>
+  <td>Multi-pass investigator with repository history and runtime</td>
+  <td>Reproduction, tests, exploit or failing trace</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>SRE incident operator</strong></td>
+  <td>Models explain alerts but cannot own recovery</td>
+  <td>Logs, metrics, runbooks, shell, cloud console, scoped production access</td>
+  <td>Service-level indicators and rollback</td>
+  <td>O</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Cyber-defense remediation</strong></td>
+  <td>Security agents find issues but cannot patch and verify broadly</td>
+  <td>Sandboxed reproduction, source access, scanners, patch deployment</td>
+  <td>Exploit closure, regression tests, red-team replay</td>
+  <td>H/F</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Data-pipeline modernization</strong></td>
+  <td>Agents write isolated SQL or Python</td>
+  <td>Access to schemas, lineage, jobs, warehouse and deployment</td>
+  <td>Row reconciliation, data-quality tests, latency/cost</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Autonomous QA laboratory</strong></td>
+  <td>Models generate test cases but do not own quality</td>
+  <td>Browser/device farms, test accounts, instrumentation</td>
+  <td>E2E outcomes, screenshots, crash traces</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Visual regression and UI repair</strong></td>
+  <td>Screenshot tools report visual differences</td>
+  <td>Agent can inspect source, run builds, compare and modify repeatedly</td>
+  <td>Pixel/semantic diffs and interaction tests</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>API and integration migration</strong></td>
+  <td>Integration assistants provide snippets</td>
+  <td>Access to both systems, traffic replays and credentials</td>
+  <td>Contract tests, shadow traffic and reconciliation</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Enterprise application replatforming</strong></td>
+  <td>Migration consultancies manually map workflows</td>
+  <td>Source system, target system, process logs and transformation authority</td>
+  <td>Transaction equivalence and user acceptance</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Database-performance owner</strong></td>
+  <td>AI suggests indexes from snapshots</td>
+  <td>Persistent monitoring, query planner, safe staging environment</td>
+  <td>Latency, throughput, cost and correctness</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Agent-harness optimizer</strong></td>
+  <td>Humans manually tune prompts and tools</td>
+  <td>Automated ablations across models, prompts, tools and eval suites</td>
+  <td>Task success, cost and latency distributions</td>
+  <td>H</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Self-improving internal developer platform</strong></td>
+  <td>Developer portals are static catalogs</td>
+  <td>Agent owns templates, CI, documentation and migration paths</td>
+  <td>Adoption, build success and incident rates</td>
+  <td>O</td>
+  <td>Emerging</td>
+</tr>
+</tbody>
+</table>
+<p>The transcript’s dynamic-workflow and maintenance examples point directly toward persistent software ownership: dead-code removal, test maintenance, experiment cleanup and abstraction consolidation performed continuously by many agents. <a class="cite" href="#source-summary">[Summary]</a></p>
+<h2>B. Data, finance and enterprise operations</h2>
+<table>
+<thead>
+<tr>
+  <th>Product overhang</th>
+  <th>What is currently hobbled</th>
+  <th>Minimal unhobbling product</th>
+  <th>Verification oracle</th>
+  <th>Fit</th>
+  <th>Readiness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Autonomous data analyst</strong></td>
+  <td>BI copilots answer questions but do not own metric correctness</td>
+  <td>Warehouse, semantic layer, notebooks, business definitions</td>
+  <td>Reconciliation to source systems and held-out queries</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Continuous root-cause analyst</strong></td>
+  <td>Analysts manually investigate every KPI movement</td>
+  <td>Persistent monitoring plus access to product, finance and operational data</td>
+  <td>Causal tests, segment reconstruction, subsequent outcomes</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Financial-close agent</strong></td>
+  <td>AI drafts journals but humans perform all tie-outs</td>
+  <td>ERP, subledgers, bank feeds, policies and workpapers</td>
+  <td>Trial-balance reconciliation and exception resolution</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Audit fieldwork agent</strong></td>
+  <td>Tools summarize evidence but cannot own an audit section</td>
+  <td>Evidence repository, control descriptions, sample selection and correspondence</td>
+  <td>Traceable evidence chains and reviewer sign-off</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Compliance evidence operator</strong></td>
+  <td>Compliance platforms collect screenshots periodically</td>
+  <td>Persistent agent collecting, testing and refreshing controls</td>
+  <td>Policy rules, system logs and control-test outcomes</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Tax workpaper agent</strong></td>
+  <td>AI answers tax questions without operating the workpapers</td>
+  <td>Ledgers, returns, regulations, entity structure and calculation tools</td>
+  <td>Tie-outs, rule engines and human filing approval</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Contract lifecycle operator</strong></td>
+  <td>Contract AI extracts clauses but rarely owns negotiation workflow</td>
+  <td>Playbooks, clause library, email, redlining and approval graph</td>
+  <td>Policy compliance, diff review and signed agreement</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Procurement operator</strong></td>
+  <td>Systems expose forms and approval queues</td>
+  <td>Supplier data, contracts, demand, budgets and communication channels</td>
+  <td>Three-way match, policy checks and realized savings</td>
+  <td>O</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Accounts-payable resolution</strong></td>
+  <td>OCR extracts invoices but exceptions remain manual</td>
+  <td>ERP, purchase orders, invoices, vendor communication and payment controls</td>
+  <td>Three-way match and ledger reconciliation</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Insurance-claims handler</strong></td>
+  <td>AI summarizes claim files but does not resolve them</td>
+  <td>Policy, evidence, correspondence, fraud tools and settlement authority</td>
+  <td>Policy rules, evidence sufficiency and approval thresholds</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Underwriting workbench</strong></td>
+  <td>Models provide generic risk analysis</td>
+  <td>Complete application, historical outcomes, pricing constraints and approval rules</td>
+  <td>Calibration, loss outcomes and human review</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>M&amp;A diligence agent</strong></td>
+  <td>Data-room assistants summarize documents</td>
+  <td>Full data room, financial model, contracts, product telemetry and question workflow</td>
+  <td>Cross-document reconciliation and post-close validation</td>
+  <td>F/H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Post-merger integration operator</strong></td>
+  <td>Integration plans remain static spreadsheets</td>
+  <td>Both companies’ systems, ownership map, milestones and communication tools</td>
+  <td>Synergy realization, system migration and milestone evidence</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Treasury operations agent</strong></td>
+  <td>Systems report cash but do not manage exceptions</td>
+  <td>Bank accounts, forecasts, policies and approval-gated transaction tools</td>
+  <td>Cash reconciliation and policy limits</td>
+  <td>O</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Revenue-operations agent</strong></td>
+  <td>CRM copilots draft emails or summaries</td>
+  <td>CRM, product usage, contracts, support history and communication channels</td>
+  <td>Pipeline changes, retention, conversion and policy checks</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Customer-resolution agent</strong></td>
+  <td>Bots answer questions but cannot solve cross-system cases</td>
+  <td>CRM, billing, logistics, product tools and scoped refund authority</td>
+  <td>Case closure, policy compliance and customer confirmation</td>
+  <td>O</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Enterprise project-recovery agent</strong></td>
+  <td>PM software tracks tasks without diagnosing system failure</td>
+  <td>Project artifacts, calendars, dependencies, budgets and communication access</td>
+  <td>Milestone completion and objective evidence</td>
+  <td>F/H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Institutional-memory operator</strong></td>
+  <td>Search systems retrieve documents but do not maintain knowledge</td>
+  <td>Persistent memory, decision logs, outcomes and contradiction detection</td>
+  <td>User corrections and linkage to observed outcomes</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Process-mining and redesign agent</strong></td>
+  <td>Process-mining tools show bottlenecks</td>
+  <td>Event logs plus authority to propose and test workflow changes</td>
+  <td>Cycle time, error rates and cost</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Legacy-GUI enterprise operator</strong></td>
+  <td>Automations require brittle scripts or APIs</td>
+  <td>Visual computer use, durable state and transaction journal</td>
+  <td>Receipts, record state and reconciliations</td>
+  <td>O</td>
+  <td>Emerging</td>
+</tr>
+</tbody>
+</table>
+<h3>Why this category is particularly strong</h3>
+<p>Enterprise operations resemble code more than they initially appear to:</p>
+<ul>
+<li>They manipulate structured state.</li>
+<li>They are governed by rules.</li>
+<li>They emit logs and records.</li>
+<li>Errors can often be detected through reconciliation.</li>
+<li>Actions can be permissioned.</li>
+<li>Many changes can be reversed.</li>
+<li>The work is expensive and repetitive.</li>
+<li>Proprietary context creates defensibility.</li>
+</ul>
+<p>The winning interface would not resemble an ERP dashboard. It would resemble a terminal for business:</p>
+<div class="prompt-example">“Close June, resolve all reconciling items below $25,000, prepare evidence for the remaining exceptions, and do not post irreversible adjustments without approval.”</div>
+
+<p>That is a Claude Code-shaped objective.</p>
+<h2>C. Science, medicine and research</h2>
+<table>
+<thead>
+<tr>
+  <th>Product overhang</th>
+  <th>What is currently hobbled</th>
+  <th>Minimal unhobbling product</th>
+  <th>Verification oracle</th>
+  <th>Fit</th>
+  <th>Readiness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Scientific research operating system</strong></td>
+  <td>Models answer isolated questions rather than own investigations</td>
+  <td>Literature, notebooks, compute, datasets, memory and experiment scheduler</td>
+  <td>Reproduction, statistical tests and adversarial peer agents</td>
+  <td>F</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Literature-to-hypothesis engine</strong></td>
+  <td>Search products optimize retrieval and summarization</td>
+  <td>Persistent contradiction map, hypothesis register and experiment design tools</td>
+  <td>Prospective experiments and later literature</td>
+  <td>F</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Autonomous data-science laboratory</strong></td>
+  <td>Models write notebooks one request at a time</td>
+  <td>Dataset access, compute, experiment tracking and durable research memory</td>
+  <td>Held-out evaluation and reproducibility</td>
+  <td>H</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Bioinformatics research agent</strong></td>
+  <td>Tools require scientists to coordinate every stage</td>
+  <td>Sequence databases, pipelines, compute and experiment-management system</td>
+  <td>Known benchmarks and wet-lab validation</td>
+  <td>F</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Protein-design operator</strong></td>
+  <td>Models recommend tools but humans execute the complete pipeline</td>
+  <td>Design tools, structural databases, compute and assay queue</td>
+  <td>Binding, stability and laboratory assays</td>
+  <td>F</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Drug-discovery campaign agent</strong></td>
+  <td>AI optimizes individual stages</td>
+  <td>Integrated target selection, design, simulation, synthesis and assay loop</td>
+  <td>Experimental measurements</td>
+  <td>F</td>
+  <td>Frontier</td>
+</tr>
+<tr>
+  <td><strong>Clinical-trial operations agent</strong></td>
+  <td>Systems separately manage sites, data and documents</td>
+  <td>Trial protocol, EDC, site communication and anomaly investigation</td>
+  <td>Protocol compliance and verified clinical data</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Biomedical evidence-synthesis agent</strong></td>
+  <td>Medical search summarizes papers</td>
+  <td>Patient-population definitions, evidence graph and statistical tooling</td>
+  <td>Reproducibility and expert review</td>
+  <td>F/H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Physics simulation investigator</strong></td>
+  <td>Models derive equations or write simulation snippets</td>
+  <td>Symbolic tools, HPC, simulators, experiment logs and memory</td>
+  <td>Conservation laws, known regimes and experiment</td>
+  <td>F</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Mathematical-research workbench</strong></td>
+  <td>Proof assistants and LLMs are disconnected</td>
+  <td>Conjecture manager, symbolic algebra, theorem prover and literature</td>
+  <td>Formal proof checking</td>
+  <td>F</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Materials-discovery agent</strong></td>
+  <td>Models propose candidate materials without closing the loop</td>
+  <td>Databases, simulations, synthesis planning and laboratory scheduling</td>
+  <td>Predicted and measured material properties</td>
+  <td>F</td>
+  <td>Frontier</td>
+</tr>
+<tr>
+  <td><strong>Research-replication agent</strong></td>
+  <td>Replication is slow and low-status human work</td>
+  <td>Papers, code, data, isolated compute and reporting pipeline</td>
+  <td>Reproduced metrics and transparent failure reports</td>
+  <td>H</td>
+  <td>Now</td>
+</tr>
+</tbody>
+</table>
+<p>Anthropic reports Fable 5 gains in long-running scientific work, genomics, protein design and hypothesis generation. These claims should be treated as promising demonstrations rather than evidence that autonomous scientific discovery is broadly solved.</p>
+<h2>D. Engineering, design and the physical world</h2>
+<table>
+<thead>
+<tr>
+  <th>Product overhang</th>
+  <th>What is currently hobbled</th>
+  <th>Minimal unhobbling product</th>
+  <th>Verification oracle</th>
+  <th>Fit</th>
+  <th>Readiness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Claude Code for CAD</strong></td>
+  <td>Models generate scripts or rough geometry but do not own design iteration</td>
+  <td>CAD interface, requirements, material library and simulation tools</td>
+  <td>Geometry constraints, FEA, CFD, manufacturability</td>
+  <td>H/F</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Mechanical-design operator</strong></td>
+  <td>Engineering copilots retrieve formulas</td>
+  <td>Requirements, CAD, tolerance stack, simulation and supplier data</td>
+  <td>Simulation plus prototype tests</td>
+  <td>F/H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Electronics-design agent</strong></td>
+  <td>Models draft schematics without closing verification loops</td>
+  <td>EDA tools, component libraries, simulation and PCB layout</td>
+  <td>ERC, DRC, SPICE and hardware tests</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Chip-design and verification agent</strong></td>
+  <td>AI assists local blocks</td>
+  <td>RTL, verification environment, synthesis and timing tools</td>
+  <td>Formal verification, tests, power and timing closure</td>
+  <td>F/H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Architecture production agent</strong></td>
+  <td>Generative tools produce images instead of coordinated buildings</td>
+  <td>BIM, code databases, site data, costs and consultant models</td>
+  <td>Code checks, clash detection, energy and cost models</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Construction-document agent</strong></td>
+  <td>Assistants generate isolated details and specifications</td>
+  <td>Full BIM model, drawing standards, specifications and issue logs</td>
+  <td>Coordination checks and permit acceptance</td>
+  <td>O/H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Permitting operator</strong></td>
+  <td>Permit preparation is document-heavy and jurisdiction-specific</td>
+  <td>Codes, drawings, forms, agency portals and correspondence</td>
+  <td>Filing acceptance and resolved comments</td>
+  <td>O</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Manufacturing-quality agent</strong></td>
+  <td>Vision models flag defects but do not investigate causes</td>
+  <td>Images, sensors, MES, maintenance records and process controls</td>
+  <td>Yield, defect rates and controlled experiments</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Predictive-maintenance investigator</strong></td>
+  <td>Systems predict failure but do not own remediation</td>
+  <td>Sensor streams, manuals, parts, scheduling and maintenance tools</td>
+  <td>Post-repair performance and recurrence</td>
+  <td>O/H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Digital-twin operator</strong></td>
+  <td>Digital twins visualize systems but remain human-driven</td>
+  <td>Simulation, live sensors, control policies and planning tools</td>
+  <td>Constraint satisfaction and measured performance</td>
+  <td>F/H</td>
+  <td>Frontier</td>
+</tr>
+<tr>
+  <td><strong>Energy-system design agent</strong></td>
+  <td>Models analyze scenarios separately</td>
+  <td>Grid models, weather, market data, asset constraints and simulators</td>
+  <td>Reliability, cost and physical constraints</td>
+  <td>F/H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Robotic-task operator</strong></td>
+  <td>Frontier models are confined to software interfaces</td>
+  <td>Visual robot interface, action abstractions, safety cage and recovery</td>
+  <td>Physical task completion and safety monitors</td>
+  <td>F/H</td>
+  <td>Frontier</td>
+</tr>
+<tr>
+  <td><strong>Autonomous laboratory technician</strong></td>
+  <td>Models design experiments but cannot execute equipment workflows</td>
+  <td>Instrument APIs, robot lab, inventory and sample tracking</td>
+  <td>Instrument measurements and controls</td>
+  <td>F</td>
+  <td>Frontier</td>
+</tr>
+<tr>
+  <td><strong>Supply-chain recovery agent</strong></td>
+  <td>Systems surface alerts without coordinating response</td>
+  <td>Orders, inventory, transportation, suppliers and contracts</td>
+  <td>Delivery, service level and cost</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+</tbody>
+</table>
+<p>A research prototype reframed robot control as visual-interface operation and reported strong results from frontier coding agents on a constrained tabletop benchmark. That is evidence of a possible interface overhang, not proof of general-purpose robotics.</p>
+<h2>E. Human, creative and public-sector workflows</h2>
+<table>
+<thead>
+<tr>
+  <th>Product overhang</th>
+  <th>What is currently hobbled</th>
+  <th>Minimal unhobbling product</th>
+  <th>Verification oracle</th>
+  <th>Fit</th>
+  <th>Readiness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Personal administrative operator</strong></td>
+  <td>Assistants advise but rarely finish transactions</td>
+  <td>Email, calendar, browser, documents, accounts and approval gates</td>
+  <td>Confirmations, receipts and user constraints</td>
+  <td>O</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Household financial operator</strong></td>
+  <td>Budget tools report history</td>
+  <td>Bills, accounts, contracts, renewal dates and transaction controls</td>
+  <td>Statements, balances and explicit approvals</td>
+  <td>O</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Mastery-based tutor</strong></td>
+  <td>Tutors generate explanations without maintaining a model of learning</td>
+  <td>Curriculum graph, persistent learner model and adaptive assessments</td>
+  <td>Transfer tests and delayed recall</td>
+  <td>O/H</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Research and writing studio</strong></td>
+  <td>Models produce drafts but do not manage evidence and revision lifecycle</td>
+  <td>Sources, citation graph, experiments, version control and reviewer agents</td>
+  <td>Citation validity and review outcomes</td>
+  <td>H</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Creative production pipeline</strong></td>
+  <td>Image, video, audio and code models remain separate tools</td>
+  <td>Asset repository, render tools, brand rules and iteration memory</td>
+  <td>Technical checks plus human taste</td>
+  <td>O/H</td>
+  <td>Now</td>
+</tr>
+<tr>
+  <td><strong>Accessibility operator</strong></td>
+  <td>Assistive AI describes interfaces but does not complete workflows</td>
+  <td>Computer use, user preference memory and confirmation mechanisms</td>
+  <td>Successful task completion</td>
+  <td>O</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Government benefits caseworker</strong></td>
+  <td>Systems expose forms and fragmented rules</td>
+  <td>Eligibility rules, records, portals and correspondence</td>
+  <td>Deterministic eligibility and filing acceptance</td>
+  <td>O/H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Regulatory-case operator</strong></td>
+  <td>Analysts manually assemble filings and responses</td>
+  <td>Rules, evidence, prior decisions, forms and agency portals</td>
+  <td>Acceptance and resolved deficiencies</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Autonomous microbusiness operator</strong></td>
+  <td>Individual tools handle marketing, bookkeeping or support</td>
+  <td>Unified business ledger, storefront, CRM, fulfillment and policies</td>
+  <td>Cash, delivery, returns and customer outcomes</td>
+  <td>H</td>
+  <td>Emerging</td>
+</tr>
+<tr>
+  <td><strong>Media research and production agent</strong></td>
+  <td>Models script or edit isolated artifacts</td>
+  <td>Research, rights management, asset tools, publishing and analytics</td>
+  <td>Editorial review, technical QC and audience response</td>
+  <td>O/H</td>
+  <td>Now</td>
+</tr>
+</tbody>
+</table>
+<p>The autonomous-microbusiness concept is seductive but structurally difficult. It combines many weak oracles—taste, demand, reputation, legal judgment and customer expectations. It will likely emerge through narrow, verified wedges rather than a one-prompt autonomous company.</p>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-ranking" aria-labelledby="tab-ranking" data-section="ranking">
+      <header class="section-header"><p class="section-kicker">Where to build</p><h1>6. Ranked candidates for “the next Claude Code”</h1></header>
+      <div class="prose"><h2>Tier 1: highest probability of a major standalone category</h2>
+<h3>1. Claude Code for enterprise back-office operations</h3>
+<p><strong>Examples:</strong> financial close, procurement, accounts payable, claims, compliance and customer resolution.</p>
+<p>Why it ranks first:</p>
+<ul>
+<li>Entirely digital environment.</li>
+<li>Large volume of expensive human coordination.</li>
+<li>Strong rules and records.</li>
+<li>Outcomes can often be reconciled.</li>
+<li>Actions can be permissioned and rolled back.</li>
+<li>Proprietary integrations and process history form a moat.</li>
+<li>The model can operate at the objective level rather than the form level.</li>
+</ul>
+<p>The product would replace much of today’s workflow UI with a goal-oriented execution layer.</p>
+<h3>2. Claude Code for scientific research</h3>
+<p>The agent owns an investigation rather than answering questions:</p>
+<ul>
+<li>maintains a hypothesis tree,</li>
+<li>searches literature,</li>
+<li>writes and runs code,</li>
+<li>obtains data,</li>
+<li>launches simulations,</li>
+<li>interprets failures,</li>
+<li>updates memory,</li>
+<li>commissions follow-up experiments,</li>
+<li>invites adversarial reviewer agents.</li>
+</ul>
+<p>Fable 5 appears much more naturally matched to this product than earlier models because task duration, ambiguity and learning across runs matter more than conversational fluency.</p>
+<h3>3. Claude Code for CAD and engineering</h3>
+<p>The crucial transformation is:</p>
+<div class="process">requirements → design → simulation → diagnosis → revision → manufacturable artifact</div>
+
+<p>This has a much stronger oracle than ordinary creative work. Geometry, stress, thermal performance, timing, power, tolerances and manufacturing rules can all be tested.</p>
+<h3>4. Claude Code for cyber defense</h3>
+<p>The model owns:</p>
+<div class="process">discover → reproduce → prioritize → patch → test → deploy → monitor</div>
+
+<p>This is technically close to coding but commercially distinct. The limiting factors are safeguards, credentialing, adversarial risk and liability rather than raw model intelligence.</p>
+<h3>5. Claude Code for finance close, audit and compliance</h3>
+<p>These domains possess unusually strong verification:</p>
+<ul>
+<li>debits must equal credits,</li>
+<li>ledgers must reconcile,</li>
+<li>controls have evidence requirements,</li>
+<li>samples can be traced,</li>
+<li>filings have explicit schemas,</li>
+<li>exceptions can be escalated.</li>
+</ul>
+<p>They are less glamorous than scientific discovery but may commercialize faster.</p>
+<h2>Tier 2: likely valuable products, but narrower or integration-heavy</h2>
+<ul>
+<li>Insurance claims resolution</li>
+<li>SRE incident response</li>
+<li>Legacy-GUI enterprise automation</li>
+<li>Data and analytics ownership</li>
+<li>Contract lifecycle execution</li>
+<li>M&amp;A diligence and integration</li>
+<li>Construction documentation and permitting</li>
+<li>Manufacturing-quality investigation</li>
+<li>Supply-chain exception resolution</li>
+<li>Autonomous QA and visual regression</li>
+</ul>
+<h2>Tier 3: real overhang, but weak verification or high physical-world risk</h2>
+<ul>
+<li>General-purpose personal agent</li>
+<li>Fully autonomous company</li>
+<li>Open-world robotics</li>
+<li>Unsupervised clinical decision-making</li>
+<li>General executive agent</li>
+<li>Autonomous creative director</li>
+<li>Broad geopolitical or strategic decision-maker</li>
+</ul>
+<p>These may demonstrate impressively but remain difficult to entrust because “correct” cannot be reliably measured and mistakes may be irreversible.</p>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-architecture" aria-labelledby="tab-architecture" data-section="architecture">
+      <header class="section-header"><p class="section-kicker">Control plane</p><h1>7. The product architecture that would actually unhobble them</h1></header>
+      <div class="prose"><p>A serious next-Claude-Code product needs more than MCP connectors and a long prompt.</p>
+<h2>Required control plane</h2>
+<table>
+<thead>
+<tr>
+  <th>Layer</th>
+  <th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Objective ledger</strong></td>
+  <td>Stores the goal, constraints, exit criteria and unresolved questions</td>
+</tr>
+<tr>
+  <td><strong>World-state model</strong></td>
+  <td>Represents relevant systems, entities and current state</td>
+</tr>
+<tr>
+  <td><strong>Permission graph</strong></td>
+  <td>Defines what the agent may read, change, spend or submit</td>
+</tr>
+<tr>
+  <td><strong>Execution environment</strong></td>
+  <td>APIs, browser, shell, domain tools, compute and sandboxes</td>
+</tr>
+<tr>
+  <td><strong>Oracle layer</strong></td>
+  <td>Tests, reconciliations, simulations, policy rules and outcome checks</td>
+</tr>
+<tr>
+  <td><strong>Persistent memory</strong></td>
+  <td>Stores learned procedures, exceptions, corrections and user preferences</td>
+</tr>
+<tr>
+  <td><strong>Agent scheduler</strong></td>
+  <td>Supports parallel agents, recurring routines and long-running jobs</td>
+</tr>
+<tr>
+  <td><strong>Evidence ledger</strong></td>
+  <td>Connects every conclusion and action to observable evidence</td>
+</tr>
+<tr>
+  <td><strong>Rollback system</strong></td>
+  <td>Snapshots, reversals, draft modes and staged deployment</td>
+</tr>
+<tr>
+  <td><strong>Human escalation policy</strong></td>
+  <td>Interrupts only for ambiguity, irreversible actions or failed verification</td>
+</tr>
+<tr>
+  <td><strong>Cost controller</strong></td>
+  <td>Routes tasks across Fable, Opus and cheaper workers</td>
+</tr>
+<tr>
+  <td><strong>Evaluation system</strong></td>
+  <td>Measures completion, error rate, intervention rate, cost and duration</td>
+</tr>
+</tbody>
+</table>
+<p>The defensible product is therefore not just the model wrapper. It is the <strong>domain state representation plus oracle plus permissions architecture</strong>.</p>
+<p>That control plane belongs to the product company or enterprise. It should not be surrendered to the foundation-model provider unless the provider becomes the system of record.</p>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-anti-patterns" aria-labelledby="tab-anti-patterns" data-section="anti-patterns">
+      <header class="section-header"><p class="section-kicker">Avoid re-hobbling</p><h1>8. What founders should not build</h1></header>
+      <div class="prose"><p>Several apparently attractive approaches are likely hobbles in disguise.</p>
+<h2>1. Chat-first vertical copilots</h2>
+<p>A chat interface that merely retrieves documents and drafts suggestions still withholds authority, runtime and verification.</p>
+<h2>2. Giant static system prompts</h2>
+<p>Opus 5 is reported to self-verify and self-correct more readily; inherited verification scaffolding can cause duplicated work.</p>
+<h2>3. Fixed step-by-step workflows</h2>
+<p>Rigid workflows encode assumptions about how weaker models had to operate. Frontier models may find a shorter or more robust path when given goals, boundaries and an oracle.</p>
+<h2>4. Tool access without a state model</h2>
+<p>Giving an agent 500 APIs does not produce coherent work. It needs an understanding of the domain entities, invariants and current state.</p>
+<h2>5. Autonomy without reversibility</h2>
+<p>A powerful agent with broad credentials but no snapshots, staged execution or audit trail is not unhobbling. It is uncontrolled risk.</p>
+<h2>6. Generic “AI employee” products</h2>
+<p>The unit of product design should normally be a <strong>verifiable objective</strong>, not a human job title. Jobs contain heterogeneous tasks with radically different oracle quality and risk.</p>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-protocol" aria-labelledby="tab-protocol" data-section="protocol">
+      <header class="section-header"><p class="section-kicker">Empirical method</p><h1>9. How to hunt the next overhang empirically</h1></header>
+      <div class="prose"><h2>The overhang-discovery protocol</h2>
+<h3>Step 1: Collect “impossible” workflows</h3>
+<p>List work that currently takes a skilled person:</p>
+<ul>
+<li>several hours,</li>
+<li>several days,</li>
+<li>multiple applications,</li>
+<li>repeated investigation,</li>
+<li>substantial coordination.</li>
+</ul>
+<p>Do not start with trivial automation.</p>
+<h3>Step 2: Rank by oracle strength</h3>
+<p>Ask:</p>
+<ul>
+<li>How would an expert know it is correct?</li>
+<li>Can that check be automated?</li>
+<li>Can intermediate progress be measured?</li>
+<li>Can failures be reproduced?</li>
+</ul>
+<h3>Step 3: Give the model the real environment</h3>
+<p>Not screenshots of a workflow description. Give it:</p>
+<ul>
+<li>the repository,</li>
+<li>tools,</li>
+<li>credentials,</li>
+<li>compute,</li>
+<li>documents,</li>
+<li>staging systems,</li>
+<li>durable storage.</li>
+</ul>
+<h3>Step 4: State the objective at the correct abstraction</h3>
+<p>Use:</p>
+<div class="prompt-example"><strong>Goal</strong><br><strong>Constraints</strong><br><strong>Available resources</strong><br><strong>Actions requiring approval</strong><br><strong>Verification method</strong><br><strong>Exit criteria</strong></div>
+
+<p>Avoid dictating an implementation sequence unless it represents a genuine constraint.</p>
+<h3>Step 5: Let it run substantially longer</h3>
+<p>A ten-minute evaluation cannot detect a multi-day capability overhang. Use checkpoints, memory and task budgets rather than repeatedly restarting the model.</p>
+<h3>Step 6: Ablate the harness</h3>
+<p>Remove:</p>
+<ul>
+<li>system-prompt sections,</li>
+<li>redundant verification agents,</li>
+<li>manual decomposition,</li>
+<li>hard-coded sequences,</li>
+<li>old context files,</li>
+<li>unnecessary tools.</li>
+</ul>
+<p>Restore only components whose removal causes repeated measured failures.</p>
+<h3>Step 7: Retest every frontier-model generation</h3>
+<p>The Bun rewrite reportedly became feasible only after being re-thrown at successive models. A failed experiment is not permanently falsified when the underlying model changes. <a class="cite" href="#source-transcript">[Transcript]</a></p>
+<h3>Step 8: Measure intervention rate</h3>
+<p>The most revealing metric is not benchmark score. It is:</p>
+<div class="equation">Human intervention rate = material human corrections or decisions ÷ completed workflow</div>
+
+<p>A product becomes transformative when this drops below the economically relevant threshold for a valuable workflow.</p>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-limitations" aria-labelledby="tab-limitations" data-section="limitations">
+      <header class="section-header"><p class="section-kicker">Boundary conditions</p><h1>10. Critical limitations</h1></header>
+      <div class="prose"><h2>Vision remains uneven</h2>
+<p>Strong chart reading, screenshot reconstruction or game demonstrations should not be confused with robust active perception. Consequently:</p>
+<ul>
+<li>static UI work is nearer-term,</li>
+<li>bounded visual interfaces are plausible,</li>
+<li>open-world robotics remains frontier.</li>
+</ul>
+<h2>Long horizons amplify both competence and error</h2>
+<p>A model that can run for fourteen days can also pursue a mistaken premise for fourteen days. Long runtime only becomes useful when paired with frequent external verification.</p>
+<h2>Prompt-injection resistance is not equivalent to solved security</h2>
+<p>The interview’s strong prompt-injection claim should be treated as a point-in-time lab claim, not an absolute security guarantee. The supplied summary recommends independent red-teaming. <a class="cite" href="#source-summary">[Summary]</a></p>
+<h2>Fable safeguards may alter product reliability</h2>
+<p>Fable 5 can route or refuse certain requests because of external classifiers. That matters especially for cybersecurity, biology and other sensitive workflows.</p>
+<h2>The model is not the durable moat</h2>
+<p>Model capabilities diffuse. Durable moats are more likely to be:</p>
+<ul>
+<li>proprietary workflow data,</li>
+<li>outcome-linked memory,</li>
+<li>permissions and identity architecture,</li>
+<li>domain-specific oracles,</li>
+<li>integration depth,</li>
+<li>trust and regulatory approval,</li>
+<li>accumulated exception handling.</li>
+</ul>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-synthesis" aria-labelledby="tab-synthesis" data-section="synthesis">
+      <header class="section-header"><p class="section-kicker">Bottom line</p><h1>Final synthesis</h1></header>
+      <div class="prose"><p>The Sonnet 3.5 overhang was:</p>
+<div class="callout">“The model can write whole files, but products only let it autocomplete.”</div>
+
+<p>The Fable 5/Opus 5 overhang is closer to:</p>
+<div class="callout strong">“The model can own a difficult objective for days, delegate work, use unfamiliar tools, inspect visual state, preserve lessons and self-correct—but products still treat it as a stateless conversational assistant.”</div>
+
+<p>The next Claude Code will therefore be the first product in a valuable domain that stops treating the model as a respondent and starts treating it as a <strong>persistent, permissioned, verifiable operator</strong>.</p>
+<table>
+<thead>
+<tr>
+  <th>Lens</th>
+  <th>Best candidate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Highest-confidence commercial manifestation</strong></td>
+  <td>Claude Code for enterprise operations</td>
+</tr>
+<tr>
+  <td><strong>Most intellectually consequential manifestation</strong></td>
+  <td>Claude Code for scientific research</td>
+</tr>
+<tr>
+  <td><strong>Cleanest engineering manifestation</strong></td>
+  <td>Claude Code for CAD, simulation and physical design</td>
+</tr>
+</tbody>
+</table>
+</div>
+    </section><section class="tab-panel" role="tabpanel" id="panel-sources" aria-labelledby="tab-sources" data-section="sources">
+      <header class="section-header"><p class="section-kicker">Grounding</p><h1>Sources and caveats</h1></header>
+      <div class="prose"><div id="source-transcript" class="source-card">
+<strong>Primary transcript</strong><br>
+<code>transcript(674).txt</code><br>
+YouTube transcript of the Boris Cherny / Y Combinator conversation. The source supports the framing of product overhang, unhobbling, long-running tasks, dynamic workflows, Bun’s Zig-to-Rust migration, verification-first prompting and self-maintaining code routines.
+</div>
+
+<div id="source-summary" class="source-card">
+<strong>Supplied summary</strong><br>
+<code>summary-06-boris-cherny-claude-code-yc.md</code><br>
+Structured summary of the same interview, including the distinction between hobbling and product overhang, the harness-ablation process, example workflows, and caveats around vendor claims.
+</div>
+
+<h2>External links carried over from the original analysis</h2>
+<ul>
+<li><a href="https://platform.claude.com/docs/en/about-claude/models/whats-new-opus-5">Anthropic: Opus 5 model documentation</a></li>
+<li><a href="https://www.anthropic.com/news/claude-fable-5-mythos-5">Anthropic: Fable 5 / Mythos 5 announcement</a></li>
+<li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">Anthropic: memory tool documentation</a></li>
+<li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5">Anthropic: prompting Claude Opus 5</a></li>
+<li><a href="https://www.reuters.com/technology/anthropic-rolls-out-opus-5-ai-model-efficiency-upgrade-2026-07-24/">Reuters: Anthropic rolls out Opus 5</a></li>
+<li><a href="https://www.theverge.com/ai-artificial-intelligence/970105/claude-opus-5-announced-anthropic-ai-model-release">The Verge: Anthropic releases Opus 5</a></li>
+</ul>
+<h2>Caveat on the matrix</h2>
+<p>The transcript supports the <strong>method</strong>—unhobble the model, provide real tools, define verification and retest hard problems. The domain-by-domain opportunity matrix is analytical extrapolation. It should be treated as a hypothesis map to test, not as a list of demonstrated Fable 5 or Opus 5 capabilities.</p>
+</div>
+    </section></main>
+  </div>
+</div>
+<div class="search-status" id="searchStatus" aria-live="polite"></div>
+<script>
+(() => {
+  const buttons = [...document.querySelectorAll('.tab-button')];
+  const panels = [...document.querySelectorAll('.tab-panel')];
+  const search = document.getElementById('search');
+  const status = document.getElementById('searchStatus');
+
+  function activate(id, focus = false) {
+    panels.forEach(panel => panel.classList.toggle('active', panel.dataset.section === id));
+    buttons.forEach(button => {
+      const selected = button.dataset.target === id;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-selected', selected ? 'true' : 'false');
+      button.tabIndex = selected ? 0 : -1;
+      if (selected && focus) button.focus();
+    });
+    history.replaceState(null, '', '#' + id);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  buttons.forEach((button, index) => {
+    button.addEventListener('click', () => activate(button.dataset.target));
+    button.addEventListener('keydown', event => {
+      if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const unique = buttons.filter((b, i, arr) => arr.findIndex(x => x.dataset.target === b.dataset.target) === i);
+      const current = unique.findIndex(b => b.dataset.target === button.dataset.target);
+      let next = current;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % unique.length;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + unique.length) % unique.length;
+      if (event.key === 'Home') next = 0;
+      if (event.key === 'End') next = unique.length - 1;
+      activate(unique[next].dataset.target, true);
+    });
+  });
+
+  document.querySelectorAll('table').forEach(table => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-wrap';
+    table.parentNode.insertBefore(wrapper, table);
+    wrapper.appendChild(table);
+  });
+
+  function clearMarks() {
+    document.querySelectorAll('mark[data-search]').forEach(mark => mark.replaceWith(document.createTextNode(mark.textContent)));
+    document.querySelectorAll('.prose').forEach(node => node.normalize());
+  }
+
+  function highlight(root, query) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue.trim() || ['SCRIPT','STYLE','MARK'].includes(node.parentElement.tagName)) return NodeFilter.FILTER_REJECT;
+        return node.nodeValue.toLowerCase().includes(query) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    let count = 0;
+    nodes.forEach(node => {
+      const text = node.nodeValue;
+      const lower = text.toLowerCase();
+      const fragment = document.createDocumentFragment();
+      let cursor = 0, index;
+      while ((index = lower.indexOf(query, cursor)) !== -1) {
+        fragment.appendChild(document.createTextNode(text.slice(cursor, index)));
+        const mark = document.createElement('mark');
+        mark.dataset.search = 'true';
+        mark.textContent = text.slice(index, index + query.length);
+        fragment.appendChild(mark);
+        cursor = index + query.length;
+        count++;
+      }
+      fragment.appendChild(document.createTextNode(text.slice(cursor)));
+      node.parentNode.replaceChild(fragment, node);
+    });
+    return count;
+  }
+
+  let statusTimer;
+  search.addEventListener('input', () => {
+    clearMarks();
+    const query = search.value.trim().toLowerCase();
+    if (query.length < 2) { status.classList.remove('show'); return; }
+    let total = 0; const matches = [];
+    panels.forEach(panel => {
+      const count = highlight(panel.querySelector('.prose'), query);
+      if (count) matches.push({ id: panel.dataset.section, count });
+      total += count;
+    });
+    if (matches.length) activate(matches[0].id);
+    status.textContent = total ? `${total} match${total === 1 ? '' : 'es'} across ${matches.length} section${matches.length === 1 ? '' : 's'}` : 'No matches';
+    status.classList.add('show');
+    clearTimeout(statusTimer); statusTimer = setTimeout(() => status.classList.remove('show'), 2600);
+  });
+
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('overhang-theme', root.dataset.theme); } catch (e) {}
+  });
+  document.getElementById('printButton').addEventListener('click', () => window.print());
+
+  let savedTheme = null;
+  try { savedTheme = localStorage.getItem('overhang-theme'); } catch (e) {}
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  const hash = location.hash.slice(1);
+  if (panels.some(panel => panel.dataset.section === hash)) activate(hash);
+})();
+</script>
+</body>
+</html>

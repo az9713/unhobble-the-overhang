@@ -91,16 +91,30 @@ def bootstrap_p(ret, mask, n_boot=N_BOOT, seed=SEED):
     return float((null >= observed).mean())
 
 
+def se_diff(ret, mask):
+    """Standard error of the difference in means (Welch, unpooled)."""
+    a, b = ret[mask], ret[~mask]
+    return float(np.sqrt(a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b)))
+
+
 def test(df, label, col="tom3", boot=True):
     """df must already carry boolean TOM columns applied to the full series."""
     ret, mask = df["ret"].to_numpy(), df[col].to_numpy()
     res = stats.ttest_ind(ret[mask], ret[~mask], equal_var=False)
     t, p_two = float(res.statistic), float(res.pvalue)
     p_t = p_two / 2 if t > 0 else 1 - p_two / 2          # one-sided, TOM > non-TOM
+    se = se_diff(ret, mask)
+    # Minimum detectable effect: smallest true d this design would reject H0 for, 80% of the
+    # time, at one-sided alpha=0.05. A null result above this is evidence of absence; a null
+    # result below it is only absence of evidence.
+    mde = (stats.norm.ppf(0.95) + stats.norm.ppf(0.80)) * se
     out = {"label": label, "n_days": int(len(ret)), "n_tom": int(mask.sum()),
            "tom_mean_bps": float(ret[mask].mean() * 1e4),
            "other_mean_bps": float(ret[~mask].mean() * 1e4),
-           "d_bps": float(diff(ret, mask) * 1e4), "t": t, "p_ttest": p_t}
+           "d_bps": float(diff(ret, mask) * 1e4), "t": t, "p_ttest": p_t,
+           "se_bps": se * 1e4, "mde80_bps": float(mde * 1e4),
+           "ci95_bps": [float((diff(ret, mask) - 1.96 * se) * 1e4),
+                        float((diff(ret, mask) + 1.96 * se) * 1e4)]}
     if boot:
         out["p_boot"] = bootstrap_p(ret, mask)
     return out
@@ -141,6 +155,13 @@ def main():
               f"other={r['other_mean_bps']:+7.2f}bps  d={r['d_bps']:+7.2f}bps  "
               f"p_t={r['p_ttest']:.4f}" + (f"  p_boot={r['p_boot']:.4f}" if "p_boot" in r else ""))
     print(f"\n>>> VERDICT: {v} — {why}\n")
+
+    # How much absence of evidence is evidence of absence?
+    print(f"Power: held-out 95% CI on d = [{r_held['ci95_bps'][0]:+.2f}, {r_held['ci95_bps'][1]:+.2f}] bps/day; "
+          f"smallest effect detectable at 80% power = {r_held['mde80_bps']:.2f} bps/day.")
+    print(f"       So the data rule out a true effect above ~{r_held['ci95_bps'][1]:.1f} bps/day "
+          f"({r_held['ci95_bps'][1] * 252 / 100:.1f}% a year if it applied to every day), "
+          f"not every effect.\n")
 
     print("Robustness (characterizes the verdict above; cannot overturn it):")
     rob = [test(held, "window [-1,+2]", col="tom2"), test(held, "window [-1,+4]", col="tom4"),

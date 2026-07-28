@@ -3,18 +3,15 @@
 **Read this first each new session.** There is no `CLAUDE.md` in this repo; the only
 standing conventions are the ones in the "How to work" section at the bottom.
 
-## ⚠ Decision waiting on the user — do not act on it unilaterally
+## Push status — resolved, everything is published
 
-**15 local commits are unpushed** (`dc3d602`…`7524c9f`), and pushing them is the user's
-call, not a default. The original instruction for this repo was *"commit and push the
-`*.html` only"*, so everything in `research/` was deliberately kept local. `HANDOFF.md`
-itself is committed locally for the same reason — pushing it would carry all 15 with it.
+The user approved the push on 2026-07-28. All work is on `origin/main`; local and remote
+matched at `a6540f7` immediately after, verified by `git ls-remote` rather than by a clean
+exit code. Nothing is waiting.
 
-```
-local  7524c9f      remote origin/main  05ab281      15 commits ahead
-```
-
-Ask before pushing. If the user says go: `git push` sends all 15 at once.
+The four source files `cc1_boris.txt`, `cc2_boris.txt`,
+`summary-06-boris-cherny-claude-code-yc.md` and `transcript.txt` remain **deliberately
+untracked** — they were never part of what this repo publishes. Leave them that way.
 
 ## Current state
 
@@ -25,7 +22,7 @@ Ask before pushing. If the user says go: `git push` sends all 15 at once.
   (GitHub Pages on `main`, verified HTTP 200). README embeds the screenshot as a clickable
   link to it. Repo About box has a description and the homepage link set.
 
-**Task 2 — "unhobble one of the overhangs". DONE, local only.**
+**Task 2 — "unhobble one of the overhangs". DONE and published.**
 Picked overhang #2 from the matrix, *Claude Code for scientific research*, and built a
 working research harness in `research/`. Full detail lives in `research/README.md` — read
 that rather than re-deriving. One-line summary: pre-registered a falsifiable hypothesis
@@ -45,12 +42,10 @@ Working tree clean apart from four deliberately-untracked source files: `cc1_bor
 
 ## Next task
 
-**There is no outstanding work.** Both tasks are complete and the review is closed with
-nothing pending on either side. The only open item is the push decision above.
+**There is no outstanding work.** Both tasks are complete and published, and the review is
+closed with nothing pending on either side.
 
 If the user wants to continue rather than start something new, the honest next steps are:
-- **Push and link.** Push the 15 commits, then add a line to the top-level `README.md`
-  pointing at `research/` as a worked example of unhobbling the overhang.
 - **A second overhang.** The matrix ranks five Tier-1 candidates; #1 (enterprise back-office
   operations) ranks higher commercially but needs ERP access this machine doesn't have.
   Runner-up that *is* buildable locally: visual regression / UI repair.

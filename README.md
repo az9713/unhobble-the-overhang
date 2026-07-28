@@ -18,3 +18,19 @@ Source: [Boris Cherny: Building Claude Code](https://www.youtube.com/watch?v=qyP
 **[Product Overhangs: The Next Claude Code](https://az9713.github.io/unhobble-the-overhang/claude_product_overhang_matrix.html)** — click the screenshot to open it:
 
 [![Product Overhangs matrix — screenshot](screenshot.png)](https://az9713.github.io/unhobble-the-overhang/claude_product_overhang_matrix.html)
+
+## Worked example: unhobbling one of them
+
+[`research/`](research/) takes the overhang the matrix ranks second — *Claude Code for
+scientific research* — and actually builds it: a minimal harness that commits to a
+falsifiable test **before** downloading any data, runs it, and reports what it could and
+could not have detected.
+
+The hypothesis was killed. The more useful output is the bound: over 2010–2026 the data rule
+out a turn-of-month effect above ~9.6 basis points a day, while the effect the literature
+claims sits *below* what the design could reliably detect — a distinction no p-value reveals
+on its own.
+
+Two adversarial review passes found nine real problems, all recorded rather than smoothed
+over. One of them reversed a claim this author had already published. Start at
+[`research/README.md`](research/README.md).

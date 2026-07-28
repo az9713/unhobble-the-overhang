@@ -34,3 +34,23 @@ on its own.
 Two adversarial review passes found nine real problems, all recorded rather than smoothed
 over. One of them reversed a claim this author had already published. Start at
 [`research/README.md`](research/README.md).
+
+## Second worked example: repair, not just detection
+
+[`visual/`](visual/) takes a different overhang — the one where a tool **detects** a problem and
+then stops. Percy, Chromatic and BackstopJS all catch visual regressions and hand a human a red
+diff. Detection is solved; repair is not.
+
+Ten pages get one seeded CSS regression each (overflow, z-index, flex collapse, contrast failure,
+box-sizing, and five more), two more are handed over already correct as controls, and a repair
+agent gets only the broken page, a reference screenshot committed before the agent existed, and a
+pixel-diff score. All ten were repaired and both controls left untouched.
+
+The interesting part is what adversarial review then did to that number. Eleven findings, and two
+of them matter: every agent had been told its fault's mechanism by its own working directory, and
+the pre-registration contradicted itself — granting the agent readable source while claiming to
+test repair from "only a rendered screenshot". The repairs are real; the blind test was not blind.
+The harness also learned that a suspiciously clean calibration is indistinguishable from a blind
+scorer, and that its own anti-cheat check could not, in principle, detect a cheat.
+
+Start at [`visual/README.md`](visual/README.md).

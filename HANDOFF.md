@@ -36,11 +36,38 @@ Working tree is clean apart from deliberately-untracked local source material:
 what this repo publishes. **Leave them untracked; never `git add -A` here** — doing so once
 swept all of them in and needed an amend to undo.
 
+**Task 3 — visual regression repair. BUILT, RUN, AND REVIEWED. Not pushed.**
+Lives in `visual/`. Read `visual/README.md` rather than re-deriving. One-line summary: 10 of 10
+seeded CSS faults repaired and both controls left untouched — then adversarial review found the
+run was not the blind test it claimed to be, because every agent's working directory was named
+after its own fault. The repairs are real; the blindness was not. Full findings and the nine
+failed attacks are in `visual/ORACLE.md` addendum 3.
+
 ## Next task
 
-**Task 3 — unhobble a second overhang: visual regression / UI repair.** Recommended and
-explained to the user on 2026-07-28; **not started, no files written, no approval to build
-yet.** Confirm before beginning.
+**Run H2f — the blind re-run.** Pre-registered in `visual/HYPOTHESES.md` with its prediction
+already committed: **9–10 of 10, both controls PRESERVED. Below 8 means the leak was
+load-bearing** and the published 10/10 was measuring the hint rather than the capability.
+
+The harness is already fixed for it — `repair.py prepare` now uses opaque SHA-256 directory names
+and ships only `oracle.py` (which names no fault, control or page) instead of the whole of
+`vis.py`. So the run is mechanical:
+
+```
+cd visual
+python vis.py check && python repair.py check && python mutate.py   # all must pass
+python repair.py prepare          # 12 opaque work dirs; map in workdirs.json
+#   dispatch one repair agent per directory, same prompt as before,
+#   giving ONLY the directory path — never the page id
+python repair.py score            # verdicts and scoreboard
+```
+
+Costs 12 subagents. **Ask before spending them.** Do not peek at `workdirs.json` when writing the
+agent prompts; the whole point is that the prompt cannot carry the page identity.
+
+Two smaller open items, both pre-registered, neither started: **H2e** (a positive control that
+bounds τ at ~11 px instead of certifying it at 149× τ) and **H2b** (withhold the source entirely,
+predicted 3–5 of 10 — the only test that actually addresses the hypothesis as worded).
 
 *Why this one.* The research project's real lesson was that a harness works because of its
 *oracle* — a cheap automatic check telling the model whether it just made things better or
@@ -80,7 +107,12 @@ If the user asks for something else, that takes precedence.
 
 ## Where to read things (reference, don't re-derive)
 
-- `research/README.md` — what was built and what it found. **Start here.**
+- `visual/README.md` — task 3: what was built, what it found, and what review took back.
+- `visual/ORACLE.md` — pre-registration plus three addenda. Addendum 3 is the full review:
+  eleven findings **and nine failed attacks**. Keep the failures if you rewrite anything.
+- `visual/HYPOTHESES.md` — H2 with its amended verdict, plus H2b/H2c/H2e/H2f open with
+  predictions already committed.
+- `research/README.md` — task 2: what was built and what it found.
 - `research/ORACLE.md` — the pre-registration, plus addendum 2, which is the full list of
   every review finding *and* the seven attacks that failed. The failed attacks matter as
   much as the hits; don't drop them if you rewrite anything.

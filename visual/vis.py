@@ -96,8 +96,12 @@ def load_tau():
 
 # --- rendering --------------------------------------------------------------
 
-def render_many(jobs):
-    """jobs: list of (html_path, png_path). One browser process for the batch."""
+def render_many(jobs, extra_css=""):
+    """jobs: list of (html_path, png_path). One browser process for the batch.
+
+    extra_css is only ever used by the calibration positive control; the pages
+    themselves are always rendered with nothing beyond FREEZE_CSS.
+    """
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
@@ -106,7 +110,7 @@ def render_many(jobs):
             page = browser.new_page(viewport=VIEWPORT, device_scale_factor=1)
             for src, out in jobs:
                 page.goto(Path(src).resolve().as_uri())
-                page.add_style_tag(content=FREEZE_CSS)
+                page.add_style_tag(content=FREEZE_CSS + extra_css)
                 page.evaluate("document.fonts.ready")
                 Path(out).parent.mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=str(out))  # viewport only, never full_page
@@ -147,6 +151,26 @@ def cmd_calibrate():
         tmp.rmdir()
 
     tau = tau_from_noise(n_max)
+
+    # Positive control. n_max == 0 is indistinguishable from a scorer that is
+    # blind, and a tau derived from a blind scorer is worthless. Nudge every
+    # page by one pixel through the *same* render-and-score path and require
+    # the result to exceed tau. See ORACLE.md addendum 1.
+    sighted = {}
+    jobs = [(PAGES / i / "good.html", tmp / f"{i}_shift.png") for i in ids]
+    render_many(jobs, extra_css="html{padding-top:1px}")
+    for i, (_, out_png) in zip(ids, jobs):
+        sighted[i] = score(REF / f"{i}.png", out_png)
+        out_png.unlink()
+    if tmp.exists():
+        tmp.rmdir()
+    blind = [i for i, s in sighted.items() if s <= tau]
+    if blind:
+        raise SystemExit(
+            f"BLIND: a 1px shift of {blind} scores at or below tau. The pipeline "
+            f"cannot see a change it is guaranteed to be shown, so tau means nothing."
+        )
+
     out = {
         "renders_per_page": CALIB_PROCESSES * CALIB_REPEATS,
         "browser_processes": CALIB_PROCESSES * CALIB_REPEATS,
@@ -155,10 +179,13 @@ def cmd_calibrate():
         "tau": tau,
         "tau_rule": f"max({TAU_MARGIN} * n_max, {TAU_FLOOR})",
         "per_page_max": {i: max(v) for i, v in per_page.items()},
+        "positive_control_1px_shift": sighted,
+        "positive_control_min": min(sighted.values()),
     }
     (HERE / "calibration.json").write_text(json.dumps(out, indent=2) + "\n")
     print(f"  {CALIB_PROCESSES * CALIB_REPEATS} renders x {len(ids)} pages")
     print(f"  worst re-render noise n_max = {n_max:.3e}  ({worst})")
+    print(f"  positive control: weakest 1px shift scores {min(sighted.values()):.3e}")
     print(f"  tau = {tau:.3e}  ({tau * 1280 * 800:.1f} px of 1280x800)")
 
 

@@ -1,0 +1,37 @@
+{
+  "renders_per_page": 10,
+  "browser_processes": 10,
+  "n_max": 0.0,
+  "n_max_from": null,
+  "tau": 1e-05,
+  "tau_rule": "max(4 * n_max, 1e-05)",
+  "per_page_max": {
+    "01-overflow": 0.0,
+    "02-zindex": 0.0,
+    "03-flex-collapse": 0.0,
+    "04-contrast": 0.0,
+    "05-modal-center": 0.0,
+    "06-grid-columns": 0.0,
+    "07-button-clip": 0.0,
+    "08-image-stretch": 0.0,
+    "09-spacing": 0.0,
+    "10-box-sizing": 0.0,
+    "c1-invoice": 0.0,
+    "c2-settings": 0.0
+  },
+  "positive_control_1px_shift": {
+    "01-overflow": 0.0277431640625,
+    "02-zindex": 0.015236328125,
+    "03-flex-collapse": 0.02400390625,
+    "04-contrast": 0.022564453125,
+    "05-modal-center": 0.0014931640625,
+    "06-grid-columns": 0.014548828125,
+    "07-button-clip": 0.0191005859375,
+    "08-image-stretch": 0.0091572265625,
+    "09-spacing": 0.0302333984375,
+    "10-box-sizing": 0.0115595703125,
+    "c1-invoice": 0.0154638671875,
+    "c2-settings": 0.013859375
+  },
+  "positive_control_min": 0.0014931640625
+}

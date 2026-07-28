@@ -159,3 +159,35 @@ Named now so they cannot be discovered sympathetically later:
   1e-3 abandon rule.
 - **Decorative guards.** `mutate.py` breaks the scorer and the harness on purpose and exits
   non-zero if any break goes unnoticed, on the same terms as `research/mutate.py`.
+
+---
+
+## Addendum 1 — a positive control on the calibration
+
+**2026-07-28. Written after seeing the calibration number, before any fault was seeded and
+before any repair agent existed.** Saying so plainly is the point; the commit order backs it up.
+
+Calibration came back at `n_max = 0.000e+00` — 120 renders, 10 separate browser processes,
+12 pages, not one pixel of disagreement. The pre-registered floor binds and τ = 1e-5.
+
+That number is good news and a problem at once. **Zero is also exactly what a scorer that
+cannot see anything returns.** `vis.py check` already proves the scoring *function* is not
+identically zero, but it proves that on synthetic arrays — it never touches Chromium, the
+screenshot path, or PNG encoding. A pipeline that renders every page to the same blank image,
+or writes the reference over the comparison, or silently scores a file against itself would
+produce this identical result, and τ derived from it would be meaningless.
+
+So `calibrate` now ends with a positive control: render every page again with `html{padding-top:1px}`
+injected, and require the score to exceed τ. One pixel of vertical shift is the smallest change
+the harness is guaranteed to be shown, so failing to see it means blind.
+
+The weakest page scores **1.493e-3**, roughly 149× τ. The pipeline can see.
+
+This changes no threshold. τ is still `max(4 × n_max, 1e-5)` exactly as pre-registered, and the
+number it produces is unchanged. The addendum adds a check that the pre-registration should have
+required and did not — the analogue of `research/mutate.py`, which exists because three
+assertions there were green on broken code.
+
+The failure it guards against remains listed above as *noise floor reported as success*; what
+was missing was that the mirror-image failure, **signal floor reported as noise**, is the one a
+clean calibration actually invites.

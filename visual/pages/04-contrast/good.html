@@ -1,0 +1,29 @@
+<meta charset="utf-8"><title>Release notes</title>
+<style>
+  body{margin:0;font:16px/1.7 "Segoe UI",Arial,sans-serif;background:#fff;color:#1f2937}
+  .wrap{max-width:720px;margin:60px auto;padding:0 24px}
+  h1{font-size:30px;margin:0 0 4px;color:#111827}
+  .date{color:#6b7280;font-size:14px;margin:0 0 30px}
+  h2{font-size:19px;margin:30px 0 8px;color:#111827}
+  p{margin:0 0 14px;color:#374151}
+  li{color:#374151;margin-bottom:6px}
+  code{background:#f3f4f6;border-radius:4px;padding:1px 5px;font:14px Consolas,monospace}
+</style>
+<div class="wrap">
+  <h1>Release 4.2</h1>
+  <p class="date">Published 18 June 2026</p>
+  <p>This release replaces the retry layer and removes two long-standing sources of duplicate
+  writes. Upgrading is safe from any 4.x version; there are no migrations.</p>
+  <h2>Fixed</h2>
+  <ul>
+    <li>Retries no longer resend a request whose response was already committed.</li>
+    <li><code>listEvents</code> paginates correctly past the ten-thousandth record.</li>
+    <li>Timeouts are measured from the first byte rather than from connection setup.</li>
+  </ul>
+  <h2>Changed</h2>
+  <p>The default backoff is now exponential with jitter, capped at thirty seconds. Clients that
+  set an explicit backoff are unaffected.</p>
+  <h2>Deprecated</h2>
+  <p><code>client.legacySend()</code> will be removed in 5.0. It has been an alias for
+  <code>client.send()</code> since 3.4 and there is no behavioural difference.</p>
+</div>

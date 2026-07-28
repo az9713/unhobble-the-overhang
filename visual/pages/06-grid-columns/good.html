@@ -1,0 +1,33 @@
+<meta charset="utf-8"><title>Overview</title>
+<style>
+  body{margin:0;font:15px/1.55 "Segoe UI",Arial,sans-serif;background:#f4f5f7;color:#1f2937}
+  .wrap{max-width:1040px;margin:48px auto;padding:0 24px}
+  h1{font-size:26px;margin:0 0 20px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:26px}
+  .stat{background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:18px}
+  .stat b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#6b7280}
+  .stat span{font-size:28px;display:block;margin-top:6px}
+  .stat i{font-style:normal;font-size:13px;color:#15803d}
+  .panel{background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:22px}
+  .panel h2{margin:0 0 14px;font-size:17px}
+  .bars{display:flex;align-items:flex-end;gap:12px;height:170px}
+  .bars div{flex:1;background:#93b4f7;border-radius:5px 5px 0 0}
+</style>
+<div class="wrap">
+  <h1>Overview</h1>
+  <div class="stats">
+    <div class="stat"><b>Requests</b><span>1.24M</span><i>+8.1%</i></div>
+    <div class="stat"><b>Error rate</b><span>0.31%</span><i>-0.4pt</i></div>
+    <div class="stat"><b>p95 latency</b><span>184ms</span><i>-12ms</i></div>
+    <div class="stat"><b>Active keys</b><span>96</span><i>+3</i></div>
+  </div>
+  <div class="panel">
+    <h2>Requests per day</h2>
+    <div class="bars">
+      <div style="height:42%"></div><div style="height:58%"></div><div style="height:51%"></div>
+      <div style="height:73%"></div><div style="height:66%"></div><div style="height:88%"></div>
+      <div style="height:79%"></div><div style="height:94%"></div><div style="height:61%"></div>
+      <div style="height:70%"></div>
+    </div>
+  </div>
+</div>

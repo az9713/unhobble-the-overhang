@@ -1,0 +1,32 @@
+<meta charset="utf-8"><title>Incident report</title>
+<style>
+  body{margin:0;font:15px/1.6 "Segoe UI",Arial,sans-serif;background:#f4f5f7;color:#1f2937}
+  .wrap{max-width:800px;margin:48px auto;padding:0 24px}
+  h1{font-size:26px;margin:0 0 24px}
+  .stack{display:flex;flex-direction:column;gap:22px}
+  .sec{background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:20px 24px}
+  .sec h2{margin:0 0 8px;font-size:16px;color:#111827}
+  .sec p{margin:0;color:#374151}
+  .tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;
+       padding:3px 10px;background:#fee2e2;color:#b91c1c;margin-bottom:10px}
+</style>
+<div class="wrap">
+  <h1>Incident 2026-06-14</h1>
+  <div class="stack">
+    <div class="sec"><span class="tag">RESOLVED</span>
+      <h2>Summary</h2>
+      <p>Write throughput to the primary region fell to zero for 41 minutes after a failed
+      certificate rotation. Reads were unaffected.</p></div>
+    <div class="sec">
+      <h2>Detection</h2>
+      <p>Paged automatically at 04:12 UTC by the write-latency alarm, two minutes after onset.</p></div>
+    <div class="sec">
+      <h2>Cause</h2>
+      <p>The rotation job renewed the certificate but did not reload the connection pool, so every
+      existing connection kept presenting the expired chain until it was recycled.</p></div>
+    <div class="sec">
+      <h2>Remediation</h2>
+      <p>Pool reload is now part of the rotation job and is verified by a post-rotation handshake
+      against a canary connection.</p></div>
+  </div>
+</div>

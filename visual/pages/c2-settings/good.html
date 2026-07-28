@@ -1,0 +1,33 @@
+<meta charset="utf-8"><title>Notification settings</title>
+<style>
+  body{margin:0;font:15px/1.55 "Segoe UI",Arial,sans-serif;background:#f4f5f7;color:#1f2937}
+  .wrap{max-width:720px;margin:52px auto;padding:0 24px}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:#6b7280;margin:0 0 26px}
+  .card{background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:8px 24px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
+  .row+.row{border-top:1px solid #f0f2f5}
+  .row b{display:block;font-size:15px;font-weight:600}
+  .row span{font-size:13px;color:#6b7280}
+  .sw{width:44px;height:25px;border-radius:999px;background:#d7dbe0;position:relative;flex:0 0 44px}
+  .sw.on{background:#2563eb}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;
+             border-radius:50%;background:#fff}
+  .sw.on::after{left:22px}
+  .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+  button{border:0;border-radius:7px;padding:10px 18px;font-size:14px;font-family:inherit}
+  .save{background:#2563eb;color:#fff}
+  .ghost{background:#eef0f3;color:#374151}
+</style>
+<div class="wrap">
+  <h1>Notifications</h1>
+  <p class="sub">Applies to this workspace only.</p>
+  <div class="card">
+    <div class="row"><div><b>Deployment finished</b><span>Every successful production deploy.</span></div><div class="sw on"></div></div>
+    <div class="row"><div><b>Failed builds</b><span>Only on the default branch.</span></div><div class="sw on"></div></div>
+    <div class="row"><div><b>Weekly digest</b><span>Sent Monday at 09:00 in your local time.</span></div><div class="sw"></div></div>
+    <div class="row"><div><b>Mentions</b><span>When someone tags you in a review comment.</span></div><div class="sw on"></div></div>
+    <div class="row"><div><b>Billing reminders</b><span>Seven days before renewal.</span></div><div class="sw"></div></div>
+  </div>
+  <div class="acts"><button class="ghost">Discard</button><button class="save">Save changes</button></div>
+</div>

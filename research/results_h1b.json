@@ -1,0 +1,53 @@
+{
+  "verdict": "KILLED",
+  "why": "pooled MDE 11.15 bps/day still exceeds the 5.77 bps/day target \u2014 the power ceiling is structural, not a sampling oversight",
+  "tickers": [
+    "EFA",
+    "EEM",
+    "EWJ",
+    "EWG",
+    "EWU",
+    "EWC",
+    "EWA"
+  ],
+  "rho": 0.7946684559347911,
+  "effective_multiplier": 1.213589974232465,
+  "ceiling": 1.258386428367377,
+  "note": "effective sample multiplier k/(1+(k-1)rho) -> 1/rho as k grows",
+  "pooled": {
+    "label": "pooled EW, 2010+",
+    "n_days": 4147,
+    "n_tom": 792,
+    "tom_mean_bps": 4.282318676079352,
+    "other_mean_bps": 3.0743416108670503,
+    "d_bps": 1.207977065212301,
+    "t": 0.26938206380461277,
+    "p_ttest": 0.3938404694005306,
+    "se_bps": 4.484252025363006,
+    "mde80_bps": 11.149979929320674,
+    "ci95_bps": [
+      -7.58115690449919,
+      9.99711103492379
+    ],
+    "p_boot": 0.3845
+  },
+  "spy_held_out": {
+    "label": "HELD-OUT 2010+",
+    "n_days": 4147,
+    "n_tom": 792,
+    "tom_mean_bps": 6.989077100196306,
+    "other_mean_bps": 5.615370020153437,
+    "d_bps": 1.3737070800428697,
+    "t": 0.3289384090840366,
+    "p_ttest": 0.3711292956748744,
+    "se_bps": 4.176183267463659,
+    "mde80_bps": 10.383974707490978,
+    "ci95_bps": [
+      -6.811612124185902,
+      9.559026284271642
+    ],
+    "p_boot": 0.3609
+  },
+  "mde_gain": 0.9312998564405159,
+  "years_needed_for_target": 61.45115351151671
+}

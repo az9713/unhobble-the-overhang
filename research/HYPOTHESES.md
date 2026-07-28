@@ -6,8 +6,14 @@ investigation ran, not reconstructed afterwards.
 ```
 H1  TOM effect persists in SPY 2010+                        KILLED (underpowered — see below)
 └── H1a  Is the null a false negative? What could it detect?  ANSWERED — MDE 10.4 bps/day
-    └── H1b  Can pooling correlated markets fix the power?    → pre-registered, running
+    └── H1b  Can pooling correlated markets fix the power?    KILLED — ceiling is structural
 ```
+
+**Conclusion of the investigation:** over 2010–2026, SPY shows no detectable turn-of-month
+effect, and the data rule out an effect larger than about 9.6 bps/day. An effect the size the
+literature reports (5–10 bps/day) sits below what this design could detect, and H1b establishes
+that no amount of pooling correlated equity markets fixes that. The honest finding is a bound,
+not a refutation.
 
 ---
 
@@ -81,3 +87,32 @@ independent and understate the p-value.
 estimate H1 was measured against), H1b is killed and the conclusion is that the power ceiling
 is structural — daily index data cannot settle a TOM effect of this size within a 16-year window,
 regardless of how many markets are pooled.
+
+### H1b result — KILLED
+
+Implementation: `pooling.py`. Results: `results_h1b.json`. 4,147 common trading days, 2010-01-04
+to 2026-06-30.
+
+| Quantity | Predicted in advance | Measured |
+|---|---|---|
+| Mean pairwise daily correlation ρ | 0.7 – 0.9 | **0.795** |
+| Effective sample multiplier | 1.2 – 1.4× | **1.21×** |
+| Ceiling as k → ∞ (= 1/ρ) | — | 1.26× |
+
+The prediction held on both the number and the mechanism. Pooling seven markets buys 1.21× the
+effective sample — worth 10% off the detection threshold at best — and adding markets beyond
+seven cannot exceed 1.26× however many are added, because they all move together.
+
+**Pooling did not merely fail to help, it hurt.** Pooled MDE = 11.15 bps/day against SPY's
+10.38, i.e. 0.93×. The diversification gain from ρ = 0.795 is smaller than the volatility
+penalty from single-country ETFs being individually more volatile than SPY. Pooled `d` =
++1.21 bps/day, p = 0.394 (t) and 0.385 (bootstrap) — an independent replication of the H1
+null on seven markets that never touched the discovery asset.
+
+Detecting a 5.77 bps/day effect at 80% power on this panel would need roughly **61 years** of
+daily data.
+
+**What this closes:** the power shortfall in H1 is not an artifact of using one ETF, and it is
+not fixable by collecting more correlated series. A design that could settle the question needs
+a fundamentally different lever — a lower-variance estimator, genuinely uncorrelated markets, or
+intraday data — not more of the same.

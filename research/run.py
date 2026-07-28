@@ -20,10 +20,11 @@ BLOCK = 20
 SEED = 42
 
 
-def load():
-    """SPY daily adjusted close, cached so reruns are byte-identical."""
-    if not CSV.exists():
-        url = ("https://query1.finance.yahoo.com/v8/finance/chart/SPY"
+def fetch(symbol):
+    """Daily adjusted close from Yahoo, cached to <symbol>.csv so reruns are byte-identical."""
+    path = HERE / f"{symbol.lower()}.csv"
+    if not path.exists():
+        url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
                "?period1=0&period2=9999999999&interval=1d&events=div%2Csplit")
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -33,15 +34,24 @@ def load():
         pd.DataFrame({
             "date": pd.to_datetime(raw["timestamp"], unit="s", utc=True).tz_convert("America/New_York").date,
             "adjclose": adj,
-        }).dropna().to_csv(CSV, index=False)
+        }).dropna().to_csv(path, index=False)
+    return pd.read_csv(path, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
 
-    df = pd.read_csv(CSV, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
-    # Drop the first and last calendar months: the series starts and ends mid-month, so in
-    # those months "first 3 trading days" / "last trading day" would be artifacts of where
-    # the data happens to begin and end rather than real month boundaries. See ORACLE.md
-    # addendum. Decided before any result was observed; costs ~40 of ~8400 days.
+
+def trim_partial_months(df):
+    """Drop the first and last calendar month.
+
+    The series starts and ends mid-month, so in those months "first 3 trading days" and
+    "last trading day" would be artifacts of where the data happens to begin and end rather
+    than real month boundaries. See ORACLE.md addendum 1. Costs ~40 of ~8400 days.
+    """
     month = df["date"].dt.to_period("M")
-    df = df[(month > month.iloc[0]) & (month < month.iloc[-1])].reset_index(drop=True)
+    return df[(month > month.iloc[0]) & (month < month.iloc[-1])].reset_index(drop=True)
+
+
+def load():
+    """SPY daily returns — the H1 dataset."""
+    df = trim_partial_months(fetch("SPY"))
     df["ret"] = df["adjclose"].pct_change()
     return df.dropna(subset=["ret"]).reset_index(drop=True)
 

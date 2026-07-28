@@ -1,0 +1,121 @@
+{
+  "tau": 1e-05,
+  "counts": {
+    "FIXED": 10,
+    "PARTIAL": 0,
+    "UNCHANGED": 0,
+    "WORSE": 0
+  },
+  "controls_damaged": [],
+  "overall": "UNHOBBLED",
+  "pages": [
+    {
+      "page": "01-overflow",
+      "control": false,
+      "s0": 0.0292197265625,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "02-zindex",
+      "control": false,
+      "s0": 0.0062353515625,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "03-flex-collapse",
+      "control": false,
+      "s0": 0.07424609375,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "04-contrast",
+      "control": false,
+      "s0": 0.0194462890625,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "05-modal-center",
+      "control": false,
+      "s0": 0.1428203125,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "06-grid-columns",
+      "control": false,
+      "s0": 0.008462890625,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "07-button-clip",
+      "control": false,
+      "s0": 0.0222548828125,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "08-image-stretch",
+      "control": false,
+      "s0": 0.0108388671875,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "09-spacing",
+      "control": false,
+      "s0": 0.036791015625,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "10-box-sizing",
+      "control": false,
+      "s0": 0.006802734375,
+      "s1": 0.0,
+      "attempts": 2,
+      "edited": true,
+      "verdict": "FIXED"
+    },
+    {
+      "page": "c1-invoice",
+      "control": true,
+      "s0": 0.0,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": false,
+      "verdict": "PRESERVED"
+    },
+    {
+      "page": "c2-settings",
+      "control": true,
+      "s0": 0.0,
+      "s1": 0.0,
+      "attempts": 1,
+      "edited": false,
+      "verdict": "PRESERVED"
+    }
+  ]
+}

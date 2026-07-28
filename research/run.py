@@ -226,6 +226,19 @@ def check():
     r0 = test(pure, "no effect")
     assert r0["p_ttest"] > 0.05 and r0["p_boot"] > 0.05, r0   # must not hallucinate one
 
+    # Sign branch: a strongly NEGATIVE effect must give p near 1 on a one-sided TOM > other
+    # test, never a small p. Getting this backwards would turn any effect into a "finding".
+    neg = label_all(pd.DataFrame({"date": dates}))
+    neg["ret"] = rng.normal(0, 0.01, n) - neg["tom3"] * 0.004
+    rn = test(neg, "planted -40bps")
+    assert rn["d_bps"] < -30, rn["d_bps"]
+    assert rn["p_ttest"] > 0.99 and rn["p_boot"] > 0.99, rn
+    assert verdict({"d_bps": 10.0}, rn)[0] == "KILLED"
+
+    # CI must bracket the point estimate, and MDE must be positive and scale with noise
+    assert rn["ci95_bps"][0] < rn["d_bps"] < rn["ci95_bps"][1], rn
+    assert r["mde80_bps"] > 0 and r0["mde80_bps"] > 0
+
     assert verdict({"d_bps": 10.0}, {"p_ttest": 0.2, "p_boot": 0.3, "d_bps": 1.0})[0] == "KILLED"
     assert verdict({"d_bps": 10.0}, {"p_ttest": 0.01, "p_boot": 0.2, "d_bps": 9.0})[0] == "INCONCLUSIVE"
     assert verdict({"d_bps": 10.0}, {"p_ttest": 0.01, "p_boot": 0.01, "d_bps": 2.0})[0] == "ATTENUATED"

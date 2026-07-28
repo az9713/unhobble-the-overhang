@@ -1,6 +1,6 @@
 {
   "verdict": "KILLED",
-  "why": "pooled MDE 11.15 bps/day still exceeds the 5.77 bps/day target \u2014 the power ceiling is structural, not a sampling oversight",
+  "why": "pooled MDE 11.15 bps/day still exceeds the 5.7975 bps/day target \u2014 the power ceiling is structural, not a sampling oversight",
   "tickers": [
     "EFA",
     "EEM",
@@ -56,6 +56,6 @@
     ],
     "p_boot": 0.3608
   },
-  "years_needed_for_target": 61.45110926180745,
+  "years_needed_for_target": 60.8695145966488,
   "target_caveat": "TARGET_MDE_BPS is the in-sample point estimate, whose own 95% CI includes zero; the year figures are a ratio of two noisy quantities and are not identified"
 }

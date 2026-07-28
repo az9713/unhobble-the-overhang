@@ -155,9 +155,14 @@ def robust_tests(df, col="tom3"):
     and then ask the question in ways single days cannot swamp. Reported as secondaries — they
     were not pre-registered and cannot move the verdict.
     """
-    g = df.groupby(df["date"].dt.to_period("M"))
-    mon = g.apply(lambda x: diff(x["ret"].to_numpy(), x[col].to_numpy()),
-                  include_groups=False).dropna()
+    def month_diff(x):
+        m = x[col].to_numpy()
+        if m.all() or not m.any():          # a partial month can lack one side entirely
+            return np.nan
+        return diff(x["ret"].to_numpy(), m)
+
+    mon = df.groupby(df["date"].dt.to_period("M")).apply(
+        month_diff, include_groups=False).dropna()
     npos = int((mon > 0).sum())
     return {"n_months": int(len(mon)),
             "wilcoxon_p": float(stats.wilcoxon(mon, alternative="greater").pvalue),
@@ -366,11 +371,40 @@ def check():
         assert len(lm) == len(expected), \
             f"last surviving month has {len(lm)} of {len(expected)} days, start={start}"
 
-    # ...and on the real series.
+    # ...and on the real series. This must compare against the RAW FEED, not a day-of-month
+    # proxy. An earlier version asserted `day <= 3`, which the bug it guards against satisfies:
+    # the broken ordering starts the series on 1993-02-02, day 2. Mutation-tested — reverting
+    # load() to trim-then-difference now fails here, and did not before.
     real = load()
-    first = real[real["date"].dt.to_period("M") == real["date"].dt.to_period("M").iloc[0]]
-    assert first["date"].iloc[0].day <= 3, \
-        f"first surviving month starts on day {first['date'].iloc[0].day} — partial month again"
+    raw = fetch("SPY")
+    m0 = real["date"].dt.to_period("M").iloc[0]
+    first = real[real["date"].dt.to_period("M") == m0]
+    same = raw[raw["date"].dt.to_period("M") == m0]
+    assert first["date"].iloc[0] == same["date"].iloc[0], (
+        f"first surviving month starts {first['date'].iloc[0].date()} but the raw feed has "
+        f"{same['date'].iloc[0].date()} as that month's first trading day — partial again")
+
+    # The `basis` argument must actually be honoured. The 0.87 bps/day dividend correction —
+    # the finding that reversed a published claim — rests entirely on this code path, and was
+    # unguarded until mutation testing showed load() could ignore `basis` with a green suite.
+    adj, po = load("adjclose"), load("close")
+    gap = po["ret"].to_numpy() - adj["ret"].to_numpy()
+    big = int((np.abs(gap) > 1e-4).sum())
+    assert 100 < big < 200, \
+        f"{big} days differ between price bases; expected ~135 ex-dividend dates"
+    assert np.abs(gap[np.abs(gap) <= 1e-4]).max() < 1e-5, \
+        "non-ex-dividend days differ between bases by more than float rounding"
+
+    # robust_tests must track the data, not merely execute. A flipped one-sided alternative
+    # would answer the opposite hypothesis in silence; these plant both signs.
+    rt = label_all(pd.DataFrame({"date": dates}))
+    rt["ret"] = rng.normal(0, 0.005, n) + rt["tom3"] * 0.004
+    rp = robust_tests(rt)
+    assert rp["wilcoxon_p"] < 0.01 and rp["sign_test_p"] < 0.01, rp
+    assert rp["trimmed_mean_bps"]["10%"] > 20, rp
+    rt["ret"] = rng.normal(0, 0.005, n) - rt["tom3"] * 0.004
+    rm = robust_tests(rt)
+    assert rm["wilcoxon_p"] > 0.99 and rm["sign_test_p"] > 0.99, rm
     print("self-check passed")
 
 

@@ -20,6 +20,14 @@ An effect the size the literature reports (5–10 bps/day) sits below what this 
 detect, and H1b establishes that pooling correlated equity markets does not fix that. The honest
 finding is a bound, not a refutation.
 
+**A second review pass, aimed at the fixes rather than the original work, found three more
+problems — none in the analysis, all in the layer meant to protect it.** Three self-check guards
+were mutation-tested and all three passed on deliberately broken code, including the one written
+specifically to catch the off-by-one and the path carrying the dividend correction. And this
+file disagreed with `ORACLE.md` about whether minimum-variance pooling helps out of sample; this
+file was right, `ORACLE.md` was wrong, and it was wrong in the direction that flattered the
+conclusion. All fixed; `mutate.py` now enforces the guards.
+
 **Six of these nodes exist because an adversarial reviewer attacked the first one.** One of my
 published claims (H1a-div) was reversed outright, two were sharpened into worse news for my own
 design (H1a-boot, and the reachability finding under H1), and one live off-by-one was found. The

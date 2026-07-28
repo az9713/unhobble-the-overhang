@@ -15,7 +15,10 @@ import pandas as pd
 from run import HERE, SPLIT, fetch, label_all, test, trim_partial_months
 
 TICKERS = ["EFA", "EEM", "EWJ", "EWG", "EWU", "EWC", "EWA"]   # SPY excluded: discovery asset
-TARGET_MDE_BPS = 5.77          # in-sample point estimate H1 was measured against
+TARGET_MDE_BPS = 5.7975        # in-sample point estimate H1 was measured against
+# 5.7975 not 5.77: the finding-4 ordering fix recovered 1993-02-01 and moved the in-sample
+# estimate. Immaterial to the verdict (61 years either way) but the benchmark should match the
+# number the results tables actually print.
 CEILING_NOTE = "effective sample multiplier k/(1+(k-1)rho) -> 1/rho as k grows"
 
 

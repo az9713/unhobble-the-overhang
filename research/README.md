@@ -98,19 +98,35 @@ them — the table only has four live cells when the in-sample effect exceeds 3.
 and mine fell short by a factor of 2.37. `run.py` now prints that ratio on every run, because a
 four-way commitment that is really a two-way one is worth discovering *before* the data arrives.
 
-**Every non-trivial function has a check that fails if it breaks.** This is not ceremony. The
-self-check caught a real defect before any data was seen: the last month of the series is
-incomplete, so its final trading day was being labelled a month-end purely because the file
-ended there. It also verifies the one-sided test returns p ≈ 1 rather than p ≈ 0 on a planted
-*negative* effect — an inverted sign there would silently convert any effect into a finding.
+**The checks are mutation-tested, because a check nobody has broken on purpose is a guess.**
+This paragraph used to claim that every non-trivial function had a check that fails if it breaks.
+That claim was false, and the way it was shown to be false is the most useful thing in this
+folder.
 
-It did not catch the same bug at the *other* end. Fixing the end of the series left an identical
-defect live at the start: the code trimmed partial months, then differenced, then dropped the
-resulting empty row — which deleted the first surviving month's opening day and made *that* month
-partial. So 1993-02-04 was labelled a turn-of-month day when it is that month's fourth trading
-day. The adversarial reviewer found it; the fix is to difference before trimming, and the
-self-check now asserts the first surviving month is complete. Worth one day in 8,410, and worth
-more than that as a correction to the paragraph above.
+The reviewer took the code, deliberately reintroduced three bugs, and ran the suite. All three
+passed:
+
+| Deliberate bug | Suite said |
+|---|---|
+| Revert `load()` to the exact ordering that caused the off-by-one | passed |
+| Flip the Wilcoxon test to the opposite hypothesis | passed |
+| Make `load()` ignore its `basis` argument, zeroing the dividend finding | passed |
+
+The first is the worst: it was guarded by an assertion written *specifically* for that bug. The
+assertion checked that the series starts by day 3 of the month — and the buggy version starts on
+1993-02-02, day 2, so it sailed through. A proxy that the bug it guards against happens to
+satisfy. The third is close behind, since the dividend correction is the finding that made me
+reverse a published claim, and it ran on a completely unguarded path.
+
+All three now fail, with messages naming the actual problem — the first compares against the raw
+data feed rather than a day-of-month proxy, so it reports "first surviving month starts
+1993-02-02 but the raw feed has 1993-02-01". The mutation test is what turned three decorative
+assertions into three real ones, and no amount of re-reading them would have done it.
+
+The underlying bug, for the record: trimming partial months *before* differencing deleted the
+first surviving month's opening day, making that month partial and shifting its labels, so
+1993-02-04 was labelled a turn-of-month day when it is that month's fourth trading day. Fixing
+the ordering both removes the false label and recovers the genuine day it had discarded.
 
 **The test was checked against itself.** `python run.py calibrate` rotates the turn-of-month
 labels to random offsets, which makes the null true by construction while leaving the real return
@@ -154,14 +170,32 @@ The verdict survived all six. Most of the numbers printed around it did not. Tha
 robust conclusion, wrong supporting detail — is the specific failure mode a self-administered
 review does not catch, because the author checks the claim he doubts, not the one he is sure of.
 
+**A second pass, aimed at the fixes rather than the original work, found three more.** The
+substance held up — it attacked the ordering change and the price-only basis hard and both are
+sound — but the layer meant to *keep* them sound did not. All three guards it mutation-tested
+were green on broken code, and one of my documents had quietly restated a reviewer finding in
+my own favour: `ORACLE.md` said minimum-variance pooling was worse out of sample when it is
+6.7% better, while `HYPOTHESES.md` said the opposite. Two of my own documents contradicted each
+other, and the wrong one was the version that flattered my conclusion. Both are corrected, and
+I re-derived the numbers independently rather than transcribing them.
+
+That is the argument for adversarial review in one line: the second pass found nothing wrong
+with the work and three things wrong with my confidence in it.
+
 ## Reproducing
 
 ```
 python run.py check      # self-check on synthetic data, no network
+python mutate.py         # break the code on purpose, verify the checks notice
 python run.py            # H1  — fetches and caches SPY, ~30s for the bootstrap
 python run.py calibrate  # false-positive rate of both tests on real data, ~3 min
 python pooling.py        # H1b — fetches 7 more ETFs
 ```
+
+`mutate.py` reinstates three bugs that were genuinely made here and asserts the suite catches
+each one. It exits non-zero if any mutation survives. Run it after touching `run.py` — a
+mutation reported GREEN means that guard is decorative, which is exactly the state all three
+were in before the second review pass.
 
 Data is cached to CSV on first run, so every later run is reproducible from identical bytes.
 Requires `numpy`, `pandas`, `scipy`.

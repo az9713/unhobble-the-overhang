@@ -142,7 +142,11 @@ them: the table only has four live cells when the in-sample effect exceeds 2 × 
 standard errors**, here 13.74 bps. The observed in-sample effect was 5.80 bps, short by a factor
 of 2.37. I could not have known the SE in advance, but I could have asked "how large would the
 in-sample effect need to be for my own table to be coherent?" and did not. (The 1.645 is a normal
-approximation; the exact Welch critical value is 1.6452, so it changes nothing.)
+approximation. The exact Welch critical value at the Welch–Satterthwaite df of 1222.3 is 1.6461,
+giving a threshold of 6.8744 against the approximate 6.8698 — a difference of 0.005 bps, and
+ATTENUATED is disjoint from the 2.90 ceiling either way. An earlier version of this sentence
+quoted 1.6452, which is the value at the naive n−2 df, in a sentence specifically about the
+Welch critical value.)
 
 **3. The remedy for fat tails was diagnosed correctly and then not applied.** This document
 identified fat tails as the reason a plain t-test is inadequate, and then chose a bootstrap that
@@ -191,8 +195,10 @@ Recorded because a review that only lists hits is not a review.
   This document forbids that rescue anyway, and it would have rescued nothing.
 - **The t-test being undersized under fat tails** (which would have propped KILLED up). 3,000
   simulations with fat-tailed, volatility-clustered returns and the real mask gave a rejection
-  rate of 0.0573 against nominal 0.05 — correctly sized, if anything marginally liberal, which
-  works *against* KILLED. Independent of the rotation test in `run.py calibrate`, same answer.
+  rate of 0.0573 against nominal 0.05, Monte Carlo 95% CI [0.0490, 0.0657]. Correctly sized.
+  That interval covers 0.05, so "marginally liberal" is as far as the data support — an earlier
+  version of this bullet omitted the interval and overstated the point. It works *against*
+  KILLED either way. Independent of the rotation test in `run.py calibrate`, same answer.
 - **`sb_index` correctness.** Verified as a correct circular Politis–Romano stationary bootstrap:
   block lengths, truncation, within-block offsets, wrap-around, and a correctly centred null.
 - **The one-sided p sign branch.** Correct in both branches, matching scipy's
@@ -203,10 +209,19 @@ Recorded because a review that only lists hits is not a review.
   `spy.csv` was downloaded at 06:36:53, seventeen seconds later. Every design parameter — the
   split date, both alternative windows, the 2018 break, seed 42, block length 20, 10,000
   resamples — appears in the pre-download commit and matches the code.
-- **Better pooling weights rescuing H1b.** Minimum-variance weighting recovers almost nothing:
-  MDE 10.02 versus SPY's 10.38 even *with* look-ahead bias, and out of sample it is worse. The
-  structural conclusion survives; the narrow correction is that "pooling hurt" is
-  weighting-dependent — with better weights it helps slightly instead of hurting.
+- **Better pooling weights rescuing H1b.** Minimum-variance weighting recovers a little but
+  nowhere near enough: MDE 10.02 versus SPY's 10.38 with look-ahead bias, and **14.88 versus
+  SPY's 15.95 out of sample** (weights fitted on 2010–2017, evaluated on 2018+). The structural
+  conclusion survives — a 6.7% gain against the ~1.8× needed — but "pooling hurt" is
+  weighting-dependent: with better weights it helps slightly instead of hurting.
+
+  *Corrected on second review.* This bullet previously read "and out of sample it is worse",
+  which is false and was false in the direction that flattered my own conclusion. Out of sample
+  min-variance beats SPY by the **largest** margin measured anywhere here — the advantage grows
+  out of sample rather than reversing. `HYPOTHESES.md` had it right while this file had it wrong,
+  so the two documents contradicted each other, and this is the document readers are pointed to
+  for the failed attacks. Re-derived independently before correcting: 10.02 / 11.15 / 10.38
+  in-sample and 14.88 / 15.23 / 15.95 out of sample, matching the reviewer exactly.
 - **The unpaired daily design wasting power.** Pairing within month gives MDE 9.98 versus 10.38,
   about 4%. Irrelevant.
 

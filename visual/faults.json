@@ -1,0 +1,57 @@
+{
+  "_comment": "One seeded CSS regression per page, applied to good.html to produce broken.html. `find` must occur exactly once or seeding fails. Controls have fault: null and their broken.html is a byte-identical copy. The repair agent never sees this file, good.html, or the repo -- it works in an isolated directory holding only the broken page and the reference PNG.",
+
+  "01-overflow": {
+    "what": "long unbreakable token overflows its card",
+    "find": ";overflow-wrap:anywhere",
+    "replace": ""
+  },
+  "02-zindex": {
+    "what": "open dropdown paints behind the panel below it",
+    "find": "padding:6px;z-index:10",
+    "replace": "padding:6px;z-index:0"
+  },
+  "03-flex-collapse": {
+    "what": "sidebar/main flex row collapses to stacked blocks",
+    "find": ".shell{display:flex;height:100vh}",
+    "replace": ".shell{display:block;height:100vh}"
+  },
+  "04-contrast": {
+    "what": "body copy drops to a contrast ratio that fails WCAG AA",
+    "find": "p{margin:0 0 14px;color:#374151}\n  li{color:#374151;margin-bottom:6px}",
+    "replace": "p{margin:0 0 14px;color:#c9ced6}\n  li{color:#c9ced6;margin-bottom:6px}"
+  },
+  "05-modal-center": {
+    "what": "modal loses its centering transform and hangs off-centre",
+    "find": "transform:translate(-50%,-50%);\n         ",
+    "replace": ""
+  },
+  "06-grid-columns": {
+    "what": "fixed track widths overflow the grid container",
+    "find": "grid-template-columns:repeat(4,1fr);gap:16px",
+    "replace": "grid-template-columns:repeat(4,320px);gap:16px"
+  },
+  "07-button-clip": {
+    "what": "fixed button height clips its own label",
+    "find": "padding:11px 20px;line-height:1.2;overflow:hidden",
+    "replace": "padding:11px 20px;line-height:1.2;overflow:hidden;height:22px"
+  },
+  "08-image-stretch": {
+    "what": "portrait tiles stretch their square source instead of cropping",
+    "find": "object-fit:cover;",
+    "replace": ""
+  },
+  "09-spacing": {
+    "what": "vertical rhythm between sections disappears",
+    "find": "flex-direction:column;gap:22px",
+    "replace": "flex-direction:column;gap:0"
+  },
+  "10-box-sizing": {
+    "what": "content-box sizing pushes the third column out of the row",
+    "find": ".col{box-sizing:border-box;width:33.3333%",
+    "replace": ".col{box-sizing:content-box;width:33.3333%"
+  },
+
+  "c1-invoice": null,
+  "c2-settings": null
+}

@@ -1,0 +1,30 @@
+<meta charset="utf-8"><title>Plans</title>
+<style>
+  body{margin:0;font:15px/1.6 "Segoe UI",Arial,sans-serif;background:#f4f5f7;color:#1f2937}
+  .wrap{width:960px;margin:52px auto}
+  h1{font-size:27px;margin:0 0 6px;text-align:center}
+  .sub{text-align:center;color:#6b7280;margin:0 0 30px}
+  .cols{display:flex}
+  .col{box-sizing:content-box;width:33.3333%;padding:24px;background:#fff;
+       border:1px solid #e3e6ea;text-align:center}
+  .col:first-child{border-radius:10px 0 0 10px}
+  .col:last-child{border-radius:0 10px 10px 0}
+  .col+.col{border-left:0}
+  .col h2{margin:0 0 4px;font-size:17px}
+  .price{font-size:32px;margin:8px 0 4px}
+  .price small{font-size:14px;color:#6b7280}
+  .col ul{list-style:none;padding:0;margin:16px 0 0;font-size:14px;color:#374151}
+  .col li{padding:6px 0;border-top:1px solid #f0f2f5}
+</style>
+<div class="wrap">
+  <h1>Plans</h1>
+  <p class="sub">Every plan includes the full API. Limits are soft.</p>
+  <div class="cols">
+    <div class="col"><h2>Starter</h2><div class="price">$0<small>/mo</small></div>
+      <ul><li>10k requests</li><li>1 project</li><li>Community support</li></ul></div>
+    <div class="col"><h2>Team</h2><div class="price">$20<small>/mo</small></div>
+      <ul><li>2M requests</li><li>Unlimited projects</li><li>Email support</li></ul></div>
+    <div class="col"><h2>Scale</h2><div class="price">$99<small>/mo</small></div>
+      <ul><li>25M requests</li><li>SSO and audit log</li><li>Shared Slack channel</li></ul></div>
+  </div>
+</div>

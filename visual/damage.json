@@ -1,0 +1,65 @@
+{
+  "tau": 1e-05,
+  "pages": {
+    "01-overflow": {
+      "s0": 0.0292197265625,
+      "s0_over_tau": 2921.9726562499995,
+      "control": false
+    },
+    "02-zindex": {
+      "s0": 0.0062353515625,
+      "s0_over_tau": 623.5351562499999,
+      "control": false
+    },
+    "03-flex-collapse": {
+      "s0": 0.07424609375,
+      "s0_over_tau": 7424.609375,
+      "control": false
+    },
+    "04-contrast": {
+      "s0": 0.0194462890625,
+      "s0_over_tau": 1944.6289062499998,
+      "control": false
+    },
+    "05-modal-center": {
+      "s0": 0.1428203125,
+      "s0_over_tau": 14282.031249999998,
+      "control": false
+    },
+    "06-grid-columns": {
+      "s0": 0.008462890625,
+      "s0_over_tau": 846.2890625,
+      "control": false
+    },
+    "07-button-clip": {
+      "s0": 0.0222548828125,
+      "s0_over_tau": 2225.48828125,
+      "control": false
+    },
+    "08-image-stretch": {
+      "s0": 0.0108388671875,
+      "s0_over_tau": 1083.88671875,
+      "control": false
+    },
+    "09-spacing": {
+      "s0": 0.036791015625,
+      "s0_over_tau": 3679.1015624999995,
+      "control": false
+    },
+    "10-box-sizing": {
+      "s0": 0.006802734375,
+      "s0_over_tau": 680.2734375,
+      "control": false
+    },
+    "c1-invoice": {
+      "s0": 0.0,
+      "s0_over_tau": 0.0,
+      "control": true
+    },
+    "c2-settings": {
+      "s0": 0.0,
+      "s0_over_tau": 0.0,
+      "control": true
+    }
+  }
+}

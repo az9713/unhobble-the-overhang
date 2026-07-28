@@ -127,6 +127,59 @@ def cmd_shoot(which=None):
         print(f"  wrote {out.relative_to(HERE)}")
 
 
+def load_faults():
+    d = json.loads((HERE / "faults.json").read_text())
+    return {k: v for k, v in d.items() if not k.startswith("_")}
+
+
+def cmd_seed():
+    """good.html -> broken.html, one declarative edit each. Then check reachability."""
+    faults = load_faults()
+    if sorted(faults) != page_ids():
+        raise SystemExit(f"faults.json covers {sorted(faults)}, pages are {page_ids()}")
+
+    for i, f in sorted(faults.items()):
+        src = (PAGES / i / "good.html").read_text()
+        if f is None:
+            out = src  # control: byte-identical, and the agent cannot tell
+        else:
+            n = src.count(f["find"])
+            if n != 1:
+                raise SystemExit(f"{i}: `find` matches {n} times, must be exactly 1")
+            out = src.replace(f["find"], f["replace"])
+            if out == src:
+                raise SystemExit(f"{i}: seeding changed nothing")
+        (PAGES / i / "broken.html").write_text(out)
+
+    # Render the broken pages and record s0. ORACLE.md requires s0 > 2*tau of
+    # every seeded fault, or that fault's PARTIAL cell cannot be reached.
+    tau = load_tau()
+    jobs = [(PAGES / i / "broken.html", HERE / ".seed" / f"{i}.png") for i in sorted(faults)]
+    render_many(jobs)
+    damage, unreachable = {}, []
+    for i, (_, png) in zip(sorted(faults), jobs):
+        s0 = score(REF / f"{i}.png", png)
+        png.unlink()
+        damage[i] = {"s0": s0, "s0_over_tau": s0 / tau, "control": faults[i] is None}
+        if faults[i] is None:
+            if s0 > tau:
+                raise SystemExit(f"{i}: control scores {s0:.3e} > tau, it is not actually correct")
+        elif s0 <= 2 * tau:
+            unreachable.append(i)
+    (HERE / ".seed").rmdir()
+    (HERE / "damage.json").write_text(json.dumps({"tau": tau, "pages": damage}, indent=2) + "\n")
+
+    for i, d in sorted(damage.items()):
+        tag = "control" if d["control"] else f"s0/tau = {d['s0_over_tau']:>10,.0f}"
+        print(f"  {i:<17} s0 = {d['s0']:.4e}   {tag}")
+    if unreachable:
+        raise SystemExit(
+            f"UNREACHABLE PARTIAL CELL for {unreachable}: s0 <= 2*tau, so no repair "
+            f"can ever land in PARTIAL. ORACLE.md says make the fault more visible "
+            f"or drop it and record it as dropped -- not ship a dead cell."
+        )
+
+
 def cmd_calibrate():
     """Measure the noise floor before any fault exists. Writes calibration.json."""
     ids = page_ids()
@@ -263,6 +316,8 @@ if __name__ == "__main__":
         cmd_shoot(sys.argv[2] if len(sys.argv) > 2 else None)
     elif cmd == "calibrate":
         cmd_calibrate()
+    elif cmd == "seed":
+        cmd_seed()
     elif cmd == "score":
         print(f"{score(sys.argv[2], sys.argv[3]):.6e}")
     else:

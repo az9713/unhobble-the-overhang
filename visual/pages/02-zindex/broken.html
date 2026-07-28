@@ -1,0 +1,34 @@
+<meta charset="utf-8"><title>Reports</title>
+<style>
+  body{margin:0;font:15px/1.55 "Segoe UI",Arial,sans-serif;background:#f4f5f7;color:#1f2937}
+  .bar{background:#1e2a3a;color:#fff;padding:14px 28px;display:flex;justify-content:space-between;align-items:center}
+  .bar strong{font-size:16px}
+  .wrap{max-width:900px;margin:32px auto;padding:0 24px}
+  .row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+  h1{font-size:24px;margin:0}
+  .menuhost{position:relative}
+  .btn{background:#2563eb;color:#fff;border:0;border-radius:7px;padding:9px 16px;font-size:14px}
+  .menu{position:absolute;right:0;top:42px;width:220px;background:#fff;border:1px solid #dfe3e8;
+        border-radius:9px;box-shadow:0 10px 26px rgba(16,24,40,.18);padding:6px;z-index:0}
+  .menu div{padding:9px 12px;border-radius:6px;font-size:14px}
+  .menu div+div{border-top:1px solid #f0f2f5}
+  .panel{background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:24px;position:relative}
+  .panel h2{margin:0 0 10px;font-size:17px}
+  .panel p{margin:0 0 16px;color:#6b7280}
+  .chart{height:150px;background:linear-gradient(180deg,#eef4ff,#fff);border:1px solid #e3e6ea;border-radius:8px}
+</style>
+<div class="bar"><strong>Acme Analytics</strong><span>simon@example.com</span></div>
+<div class="wrap">
+  <div class="row">
+    <h1>Quarterly reports</h1>
+    <div class="menuhost">
+      <button class="btn">Export &#9662;</button>
+      <div class="menu"><div>Download CSV</div><div>Download PDF</div><div>Email to team</div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Revenue by region</h2>
+    <p>Rolling twelve months, excluding intra-group transfers.</p>
+    <div class="chart"></div>
+  </div>
+</div>

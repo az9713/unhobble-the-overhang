@@ -1,0 +1,33 @@
+<meta charset="utf-8"><title>Confirm deletion</title>
+<style>
+  body{margin:0;font:15px/1.55 "Segoe UI",Arial,sans-serif;background:#f4f5f7;color:#1f2937}
+  .page{padding:40px 56px;filter:blur(0)}
+  h1{font-size:24px;margin:0 0 18px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .tile{background:#fff;border:1px solid #e3e6ea;border-radius:10px;padding:18px;height:88px}
+  .tile b{display:block;font-size:13px;color:#6b7280;font-weight:600}
+  .tile span{font-size:26px}
+  .scrim{position:fixed;inset:0;background:rgba(17,24,39,.45)}
+  .modal{position:fixed;top:50%;left:50%;width:420px;background:#fff;border-radius:12px;padding:26px;
+         box-shadow:0 24px 60px rgba(16,24,40,.3)}
+  .modal h2{margin:0 0 10px;font-size:19px}
+  .modal p{margin:0 0 22px;color:#6b7280}
+  .acts{display:flex;justify-content:flex-end;gap:10px}
+  button{border:0;border-radius:7px;padding:9px 16px;font-size:14px}
+  .ghost{background:#eef0f3;color:#374151}
+  .danger{background:#dc2626;color:#fff}
+</style>
+<div class="page">
+  <h1>Workspaces</h1>
+  <div class="grid">
+    <div class="tile"><b>Active</b><span>18</span></div>
+    <div class="tile"><b>Archived</b><span>7</span></div>
+    <div class="tile"><b>Members</b><span>142</span></div>
+  </div>
+</div>
+<div class="scrim"></div>
+<div class="modal">
+  <h2>Delete workspace?</h2>
+  <p>This removes 18 projects and cannot be undone.</p>
+  <div class="acts"><button class="ghost">Cancel</button><button class="danger">Delete</button></div>
+</div>

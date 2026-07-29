@@ -59,6 +59,13 @@ that actually ships:
 | 09-spacing | vertical rhythm between sections disappears |
 | 10-box-sizing | content-box sizing pushes the third column out of the row |
 
+**On `01-overflow`'s fixture:** the token it overflows with is a synthetic `sk_live_...` string on
+a mock billing page, and secret scanners flag it as a Stripe/Highnote live key. It is not a
+credential — its tail is keyboard rows, and the page next to it posts to `example.com`. It is
+deliberately *not* annotated in the HTML as a test fixture: page 01's source is the one thing the
+repair agent for that page reads, and a comment there would be a marker no other page carries —
+exactly the class of leak H2f exists to remove. The note lives here instead.
+
 Two more are handed to the agent **already correct**. They were supposed to carry nothing marking
 them as different; in the run performed they were named `c1-invoice` and `c2-settings`, which is
 exactly such a marker. Fixed since — directories are now opaque hashes.

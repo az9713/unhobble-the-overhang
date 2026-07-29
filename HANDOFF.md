@@ -3,11 +3,20 @@
 **Read this first each new session.** There is no `CLAUDE.md` in this repo; the only
 standing conventions are the ones in the "How to work" section at the bottom.
 
-## Current state (as of 2026-07-28, remote `35ca380`)
+## Current state (as of 2026-07-28, remote `01580b0`)
 
 Everything is committed and pushed to `main` on
-`github.com/az9713/unhobble-the-overhang`. Local and remote both at `35ca380`, verified
+`github.com/az9713/unhobble-the-overhang`. Local and remote both at `01580b0`, verified
 with `git ls-remote` rather than a clean exit code. Nothing is waiting on anyone.
+
+**Pushing this repo trips GitHub push protection.** `visual/pages/01-overflow/good.html:19`
+contains a synthetic `sk_live_...` string — it is the *fault fixture* for the overflow page, the
+long unbreakable token that is supposed to overflow its card, and its tail is keyboard rows. Both
+alerts (Stripe, Highnote) were allowlisted as test usage on 2026-07-28, so pushes go through now.
+**Never rewrite history to silence it.** The commit-ordering proof — reference PNGs at `2561062`,
+repair agent at `bec0619`, three minutes later — is this experiment's central evidence, and those
+hashes are cited in five documents. A rewritten history is exactly what that guarantee exists to
+rule out.
 
 **Task 1 — the HTML page. DONE and live.**
 - `claude_product_overhang_matrix.html`, `README.md`, `screenshot.png`.
@@ -36,8 +45,10 @@ Working tree is clean apart from deliberately-untracked local source material:
 what this repo publishes. **Leave them untracked; never `git add -A` here** — doing so once
 swept all of them in and needed an amend to undo.
 
-**Task 3 — visual regression repair. BUILT, RUN, AND REVIEWED. Not pushed.**
-Lives in `visual/`. Read `visual/README.md` rather than re-deriving. One-line summary: 10 of 10
+**Task 3 — visual regression repair. BUILT, RUN, REVIEWED, AND PUSHED.**
+Lives in `visual/`. Read `visual/CONTEXT.md` rather than re-deriving — it is the full
+self-contained account (objective, implementation, results, how to read them, open issues).
+One-line summary: 10 of 10
 seeded CSS faults repaired and both controls left untouched — then adversarial review found the
 run was not the blind test it claimed to be, because every agent's working directory was named
 after its own fault. The repairs are real; the blindness was not. Full findings and the nine
@@ -107,6 +118,9 @@ If the user asks for something else, that takes precedence.
 
 ## Where to read things (reference, don't re-derive)
 
+- `visual/CONTEXT.md` — **start here for task 3.** Self-contained: the overhang and why it was
+  picked, every pre-registered threshold, the measured results, how to interpret them, what
+  review took back, and all four open hypotheses with their committed predictions.
 - `visual/README.md` — task 3: what was built, what it found, and what review took back.
 - `visual/ORACLE.md` — pre-registration plus three addenda. Addendum 3 is the full review:
   eleven findings **and nine failed attacks**. Keep the failures if you rewrite anything.
